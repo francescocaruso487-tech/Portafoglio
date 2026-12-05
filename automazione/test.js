@@ -30,3 +30,16 @@ c.offerte[0].promoFine = '2026-11-01';
 L.applica(c, [], {}, '2026-11-26', []);
 assert.deepStrictEqual(c.offerte.map(o => o.id), ['b'], 'le scadute escono');
 console.log('Test superati');
+
+// prezzi di ETF e azioni
+const PZ = require('./prezzi');
+assert.deepStrictEqual(PZ.pulisciCodici([' vwce.de ', 'VWCE.DE', 'ie00bk5bqt80', 'x y', '<script>', '']), ['VWCE.DE', 'IE00BK5BQT80']);
+assert.deepStrictEqual(PZ.codiciDaTesto('Codici dei titoli. Non modificare.\n\n```json\n["VWCE.DE","SWDA.MI"]\n```'), ['VWCE.DE', 'SWDA.MI']);
+assert.deepStrictEqual(PZ.codiciDaTesto('niente'), []);
+assert.strictEqual(PZ.scegliSimbolo([{ symbol: 'VWRA.L', quoteType: 'ETF' }, { symbol: 'VWCE.MI', quoteType: 'ETF' }, { symbol: 'VWCE.DE', quoteType: 'ETF' }]), 'VWCE.DE');
+assert.strictEqual(PZ.scegliSimbolo([{ symbol: 'AAPL', quoteType: 'EQUITY' }]), 'AAPL');
+assert.strictEqual(PZ.inEuro(100, 'EUR'), 100);
+assert.strictEqual(Math.round(PZ.inEuro(110, 'USD', 1.1) * 1e6) / 1e6, 100);
+assert.strictEqual(PZ.inEuro(8500, 'GBp', 0.85), 100);
+assert.strictEqual(PZ.inEuro(100, 'USD', null), null);
+console.log('Test prezzi superati');

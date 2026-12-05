@@ -163,8 +163,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <script>
 /* ===== dati e calcoli ===== */
 var KEY='portafoglio_v1';
-var APP_VERSION='3.10',APP_DATE='27 nov 2026';
+var APP_VERSION='3.11',APP_DATE='5 dic 2026';
 var CHANGELOG=[
+ ['3.11','Nuovo, ispirato a Ghostfolio: X-ray del portafoglio con controlli automatici e soglie (concentrazione, garanzia depositi, crisi, fondo di emergenza, costi, inflazione, dati); rendimento per periodo (mese, anno, 12 mesi, tutto) senza contare stipendio e spese; tasso di risparmio; prezzi automatici anche per ETF e azioni (ticker o ISIN)'],
  ['3.10','Nuovo: Andamento reale nel Quadro. L\u2019app registra il patrimonio ogni giorno e ne mostra il grafico (compare dal secondo giorno)'],
  ['3.9','Nuovo: "E se sposto dei soldi?" in Consigli. Simuli uno spostamento tra due posizioni e vedi interessi netti, ripartizione e peso delle piattaforme prima e dopo'],
  ['3.8.1','Le card su cui si tocca (avvisi, scadenze, riepiloghi) ora si usano anche con la tastiera e sono riconosciute dagli screen reader'],
@@ -249,6 +250,7 @@ function normalize(){
   if(S.set.maxPiatt==null)S.set.maxPiatt=60;if(S.set.maxCripto==null)S.set.maxCripto=15;if(S.set.minIdle==null)S.set.minIdle=500;
   if(S.set.cashback==null)S.set.cashback=1;
   if(!Array.isArray(S.log))S.log=[];if(!Array.isArray(S.hist))S.hist=[];if(!Array.isArray(S.mov))S.mov=[];if(!Array.isArray(S.fisse))S.fisse=[];if(!S.nos||typeof S.nos!=='object')S.nos={};if(!Array.isArray(S.ric))S.ric=[];
+  if(!Array.isArray(S.flx)||!S.flxDa)flussiIniziali();
 }
 function load(){
   try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&Array.isArray(o.pos))S=o}}catch(e){}
@@ -331,11 +333,11 @@ function vQuadro0(){
     cnt[p.piatt]=(cnt[p.piatt]||0)+1;rt[p.piatt]=(rt[p.piatt]||0)+c*tEff(p)});
   var wr=tot?sum(P,function(p){return num(p.cap)*tEff(p)})/tot:0;
   var y1=sum(P,function(p){return valueAt(p,1).netto}),y20=sum(P,function(p){return valueAt(p,20).netto});
-  var d1=y1-tot;
+  var d1=y1-tot,xsc=xScore();
   var h='<div class="hero"><div class="lab">Patrimonio censito</div><div class="tot" style="cursor:pointer" onclick="iTot()">'+esc(new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}).format(Math.round(tot)))+'<small>\u20ac</small></div>'+
-   '<div class="pills"><span class="pill a" style="cursor:pointer" onclick="iRend()">rendimento medio '+pc(wr)+'</span><span class="pill '+(d1>=0?'g':'')+'" style="cursor:pointer" onclick="i1y()">'+(d1>=0?'+':'')+esc(eur(d1))+' netti in 1 anno</span><span class="pill" style="cursor:pointer" onclick="iPosN()">'+P.length+' posizioni</span>'+(intOggi()>0?'<span class="pill g" style="cursor:pointer" onclick="iDay()">\u2248 +'+esc(eur2(intOggi()))+' al giorno</span>':'')+(intTotale()>0?'<span class="pill g" style="cursor:pointer" onclick="iAcc()">interessi accreditati '+esc(eur2(intTotale()))+'</span>':'')+'</div>'+
+   '<div class="pills"><span class="pill a" style="cursor:pointer" onclick="iRend()">rendimento medio '+pc(wr)+'</span><span class="pill '+(d1>=0?'g':'')+'" style="cursor:pointer" onclick="i1y()">'+(d1>=0?'+':'')+esc(eur(d1))+' netti in 1 anno</span><span class="pill" style="cursor:pointer" onclick="iPosN()">'+P.length+' posizioni</span>'+(intOggi()>0?'<span class="pill g" style="cursor:pointer" onclick="iDay()">\u2248 +'+esc(eur2(intOggi()))+' al giorno</span>':'')+(intTotale()>0?'<span class="pill g" style="cursor:pointer" onclick="iAcc()">interessi accreditati '+esc(eur2(intTotale()))+'</span>':'')+(xsc.n?'<span class="pill '+(xsc.ok===xsc.n?'g':'a')+'" style="cursor:pointer" onclick="openXray()">X-ray '+xsc.ok+'/'+xsc.n+'</span>':'')+'</div>'+
    growth(P)+'<div class="note" style="margin:0 0 12px">Linea piena: valore netto stimato. Tratteggio: quanto hai versato. Sono ipotesi con i tassi che hai impostato, non garanzie.</div></div>';
-  h+=histCard();
+  h+=rendCard()+histCard();
   var up=P.filter(function(p){return p.scad}).sort(function(a,b){return a.scad<b.scad?-1:1}).slice(0,4);
   if(up.length){h+='<div class="sechead"><h2>Prossime scadenze</h2><button class="chip" onclick="go(\'scad\')">Tutte</button></div><div class="card" style="padding:4px 14px">'+up.map(function(p){
     var days=Math.round((new Date(p.scad).getTime()-Date.now())/864e5);var cls=days<0?'x':(days<=30?'s':'');var txt=days<0?'sbloccato':(days===0?'oggi':(days<60?'tra '+days+' giorni':dt(p.scad)));
@@ -574,7 +576,7 @@ function vCons(){
   var dmc='<div class="card"><h2>Dove li metto?</h2><div class="mu">Hai ricevuto dei soldi o vuoi spostarli? Scegli importo, durata e rischio: ti mostro le offerte che rendono di pi\u00f9 al netto di tasse e bollo, anche di altre banche.</div><p><button class="pri" onclick="openDM()">Apri</button></p></div>';
   var stc='<div class="card"><h2>Stress test</h2><div class="mu">E se le borse crollano o le cripto perdono il 70%? Vedi quanto perde il tuo patrimonio e dove fa pi\u00f9 male.</div><p><button class="pri" onclick="openStress()">Apri</button></p></div>';
   var wic='<div class="card"><h2>E se sposto dei soldi?</h2><div class="mu">Prova uno spostamento tra due posizioni e guarda come cambiano interessi, ripartizione e peso delle piattaforme.</div><p><button class="pri" onclick="openWhatIf()">Apri</button></p></div>';
-  var h=avvisiCard()+dmc+(S.pos.length?stc+(S.pos.length>1?wic:''):'')+ctlCard()+offAlerts().map(function(a){return '<div class="card alert" style="cursor:pointer" onclick="openDM()"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per vedere le alternative</div></div>'}).join('')+consigli().map(function(a,i){return '<div class="card alert '+a.c+'" style="cursor:pointer" onclick="iCons('+i+')"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli</div></div>'}).join('');
+  var h=xCard()+avvisiCard()+dmc+(S.pos.length?stc+(S.pos.length>1?wic:''):'')+ctlCard()+offAlerts().map(function(a){return '<div class="card alert" style="cursor:pointer" onclick="openDM()"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per vedere le alternative</div></div>'}).join('')+consigli().map(function(a,i){return '<div class="card alert '+a.c+'" style="cursor:pointer" onclick="iCons('+i+')"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli</div></div>'}).join('');
   if(!S.pos.length)return dmc+ctlCard()+'<div class="card empty">Aggiungi prima qualche posizione.</div>';
   h+='<div class="card"><h2>Analisi con Claude</h2><div class="mu">Copia un riepilogo del tuo portafoglio e incollalo in una chat con Claude: potrà ragionare con i dati e cercare sul web le novità di oggi. Nell\'app non è collegato nulla: il riepilogo lo porti tu.</div><p><button class="pri" onclick="copyPrompt()">Copia riepilogo per Claude</button></p><div class="note" id="aiMsg"></div></div>';
   return h;
@@ -856,7 +858,7 @@ function openForm(id){
   '<label>Valore nominale o versato (€, facoltativo): base su cui si pagano le tasse</label><input id="f_nom" inputmode="decimal" value="'+esc(p.nom==null?'':p.nom)+'">'+
   '<label>Versamento mensile (€, facoltativo)</label><input id="f_pmt" inputmode="decimal" value="'+esc(p.pmt)+'">'+
   '<div class="two"><div><label>Giorno del versamento (1-31)</label><input id="f_pg" inputmode="numeric" value="'+esc(p.pacGiorno==null?'':p.pacGiorno)+'"></div><div><label>Pagato da</label><select id="f_pd"><option value="">Nessuno (non scalare)</option><option value="cash"'+(p.pacDa==='cash'?' selected':'')+'>Cash Trade Republic</option>'+S.pos.filter(function(x){return x.id!==p.id}).map(function(x){return '<option value="'+esc(x.id)+'"'+(p.pacDa===x.id?' selected':'')+'>'+esc(x.nome)+'</option>'}).join('')+'</select></div></div>'+
-  '<div class="two"><div><label>Quantit\u00e0 (monete, facoltativo)</label><input id="f_qty" inputmode="decimal" value="'+esc(p.qty==null?'':p.qty)+'"></div><div><label>Codice prezzo (es. bitcoin)</label><input id="f_cg" value="'+esc(p.cg||'')+'" autocapitalize="none"></div></div><div class="note">Con quantit\u00e0 e codice, il capitale si aggiorna da solo al prezzo del giorno (codici di CoinGecko: bitcoin, ethereum, crypto-com-chain...).</div>'+
+  '<div class="two"><div><label>Quantit\u00e0 (monete o quote, facoltativo)</label><input id="f_qty" inputmode="decimal" value="'+esc(p.qty==null?'':p.qty)+'"></div><div><label>Codice prezzo</label><input id="f_cg" value="'+esc(p.cg||'')+'" autocapitalize="none" placeholder="bitcoin \u00b7 VWCE.DE \u00b7 ISIN"></div></div><div class="note">Con quantit\u00e0 e codice, il capitale si aggiorna da solo al prezzo del giorno. Cripto: codice CoinGecko (bitcoin, ethereum, crypto-com-chain...). ETF e azioni: ticker (es. VWCE.DE) oppure ISIN (es. IE00BK5BQT80, lo trovi su Trade Republic); serve il token GitHub di Dati \u2192 Notifiche.</div>'+
   '<div class="two"><div><label>Tetto del tasso alto (\u20ac)</label><input id="f_tt" inputmode="decimal" value="'+esc(p.tetto==null?'':p.tetto)+'"></div><div><label>Tasso oltre il tetto (%)</label><input id="f_to" inputmode="decimal" value="'+esc(p.tassoOltre==null?'':p.tassoOltre)+'"></div></div><div class="note">Solo per conti a livelli (es. Revolut: 3.000 \u20ac e 1%). Il rendimento si calcola a livelli e ti avviso quando superi il tetto.</div>'+
   '<div class="note">Con giorno e conto di pagamento, ogni mese l\'app aggiunge il versamento alla posizione e lo toglie dal conto, da sola.</div>'+
   '<div class="chk"><input type="checkbox" id="f_var"'+(p.variabile?' checked':'')+'><span>Tasso variabile</span></div>'+
@@ -869,15 +871,16 @@ function tipoChange(){var t=document.getElementById('f_tipo').value;var T=TIPI[t
   document.getElementById('f_var').checked=(t==='conto'||t==='staking');document.getElementById('f_blk').checked=(t==='buono');
   if(t==='fermi')document.getElementById('f_tasso').value=0}
 function closeForm(){var m=document.getElementById('modal');var was=!m.hidden;m.hidden=true;m.innerHTML='';if(was&&history.state&&history.state.m){try{history.back()}catch(e){}}}
-function saveForm(id,isNew){
+function saveForm(id,isNew){conFlusso(function(){saveForm0(id,isNew)});titoliSync()}
+function saveForm0(id,isNew){
   var g=function(k){return document.getElementById(k).value};
   var nome=g('f_nome').trim();if(!nome){document.getElementById('f_nome').focus();return}
   var o={id:id,nome:nome,piatt:g('f_piatt'),tipo:g('f_tipo'),cap:num(g('f_cap')),tasso:num(g('f_tasso')),tassa:num(g('f_tassa')),costi:num(g('f_costi')),
-   nom:g('f_nom')===''?'':num(g('f_nom')),scad:g('f_scad'),orizz:g('f_orizz')===''?'':num(g('f_orizz')),pmt:num(g('f_pmt')),variabile:document.getElementById('f_var').checked,bloccato:document.getElementById('f_blk').checked,agg:today(),pacGiorno:g('f_pg')===''?'':Math.min(31,Math.max(1,Math.round(num(g('f_pg'))))),pacDa:g('f_pd'),pacUlt:(findP(id)||{}).pacUlt||'',accDa:(findP(id)||{}).accDa||'',intTot:(findP(id)||{}).intTot||0,px:(findP(id)||{}).px,qty:g('f_qty')===''?'':num(g('f_qty')),cg:g('f_cg').trim().toLowerCase(),tetto:g('f_tt')===''?'':num(g('f_tt')),tassoOltre:g('f_to')===''?'':num(g('f_to'))};
+   nom:g('f_nom')===''?'':num(g('f_nom')),scad:g('f_scad'),orizz:g('f_orizz')===''?'':num(g('f_orizz')),pmt:num(g('f_pmt')),variabile:document.getElementById('f_var').checked,bloccato:document.getElementById('f_blk').checked,agg:today(),pacGiorno:g('f_pg')===''?'':Math.min(31,Math.max(1,Math.round(num(g('f_pg'))))),pacDa:g('f_pd'),pacUlt:(findP(id)||{}).pacUlt||'',accDa:(findP(id)||{}).accDa||'',intTot:(findP(id)||{}).intTot||0,px:(findP(id)||{}).px,qty:g('f_qty')===''?'':num(g('f_qty')),cg:TIT.indexOf(g('f_tipo'))>=0?g('f_cg').trim().toUpperCase():g('f_cg').trim().toLowerCase(),tetto:g('f_tt')===''?'':num(g('f_tt')),tassoOltre:g('f_to')===''?'':num(g('f_to'))};
   if(isNew)S.pos.push(o);else S.pos=S.pos.map(function(x){return x.id===id?o:x});
   save();closeForm();render();
 }
-function delPos(id){S.pos=S.pos.filter(function(x){return x.id!==id});save();closeForm();render()}
+function delPos(id){var p=findP(id);if(p)flusso(-num(p.cap));S.pos=S.pos.filter(function(x){return x.id!==id});save();closeForm();render()}
 function saveSet(){
   CLASSI.forEach(function(c,i){var v=document.getElementById('tg'+i).value.trim();S.set.target[c]=v===''?'':num(v)});
   S.set.maxPiatt=num(document.getElementById('sPi').value)||60;S.set.maxCripto=num(document.getElementById('sCr').value)||15;S.set.minIdle=num(document.getElementById('sId').value);S.set.cashback=num(document.getElementById('sCb').value);save();
@@ -903,7 +906,8 @@ function doDownload(){
 }
 function doFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById('imp').value=String(r.result);doImport()};r.readAsText(f)}
 function cleanPos(p){return {id:uid(),nome:String(p.nome||'Senza nome'),piatt:String(p.piatt||'Altro'),tipo:TIPI[p.tipo]?p.tipo:'fermi',cap:num(p.cap),nom:p.nom===''||p.nom==null?'':num(p.nom),tasso:num(p.tasso),tassa:num(p.tassa),costi:num(p.costi),scad:String(p.scad||''),orizz:p.orizz===''||p.orizz==null?'':num(p.orizz),pmt:num(p.pmt),variabile:!!p.variabile,bloccato:!!p.bloccato,agg:today(),pacGiorno:(p.pacGiorno===''||p.pacGiorno==null)?'':Math.min(31,Math.max(1,Math.round(num(p.pacGiorno)))),pacDa:String(p.pacDa||''),pacUlt:String(p.pacUlt||''),qty:(p.qty===''||p.qty==null)?'':num(p.qty),cg:String(p.cg||''),tetto:(p.tetto===''||p.tetto==null)?'':num(p.tetto),tassoOltre:(p.tassoOltre===''||p.tassoOltre==null)?'':num(p.tassoOltre)}}
-function addPositions(arr){
+function addPositions(arr){var t0=totCap();var r=addPositions0(arr);flusso(totCap()-t0);if(r.n||r.up)save();return r}
+function addPositions0(arr){
   var n=0,sk=0,up=0;arr.forEach(function(x){var c=cleanPos(x);var dup=S.pos.filter(function(q){return q.nome===c.nome&&q.scad===c.scad&&num(q.nom)===num(c.nom)})[0];if(dup){if(c.tetto!==''&&(num(dup.tetto)!==num(c.tetto)||num(dup.tassoOltre)!==num(c.tassoOltre))){dup.tetto=c.tetto;dup.tassoOltre=c.tassoOltre;up++;return}if(c.cg&&(dup.cg!==c.cg||num(dup.qty)!==num(c.qty))){dup.cg=c.cg;dup.qty=c.qty;up++;return}if(c.pacGiorno!==''&&dup.pacGiorno!==c.pacGiorno){dup.pacGiorno=c.pacGiorno;dup.pacDa=c.pacDa;dup.pacUlt=dup.pacUlt||c.pacUlt;up++}else sk++;return}S.pos.push(c);n++;logOp('Aggiunta '+c.nome)});
   if(n||up)save();return {n:n,sk:sk,up:up};
 }
@@ -945,7 +949,7 @@ function selPos(idn,sel){return '<select id="'+idn+'">'+S.pos.map(function(p){re
 function btns(ok,okTxt){return '<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="'+ok+'">'+okTxt+'</button><button class="sec" onclick="closeForm()">Annulla</button></p>'}
 function fSaldo(id){var p=findP(id);if(!p)return;
   sheetOpen('Aggiorna saldo','<div class="mu">'+esc(p.nome)+' \u00b7 '+esc(p.piatt)+'</div><label>Nuovo capitale (\u20ac)</label><input id="q_cap" inputmode="decimal" value="'+esc(p.cap)+'">'+btns("doSaldo('"+esc(id)+"')",'Salva'))}
-function doSaldo(id){var p=findP(id);var v=num(document.getElementById('q_cap').value);var old=num(p.cap);p.cap=v;p.agg=today();logOp('Saldo '+p.nome+': '+eur2(old)+' \u2192 '+eur2(v));save();closeForm();render()}
+function doSaldo(id){var p=findP(id);var v=num(document.getElementById('q_cap').value);var old=num(p.cap);p.cap=v;if(p.tipo==='conto'||p.tipo==='fermi')flusso(v-old);p.agg=today();logOp('Saldo '+p.nome+': '+eur2(old)+' \u2192 '+eur2(v));save();closeForm();render()}
 function fSposta(id){
   if(S.pos.length<2){sheetOpen('Sposta soldi','<div class="mu">Servono almeno due posizioni.</div>'+btns('closeForm()','Ok'));return}
   var from=id||S.pos[0].id;var to=(S.pos.filter(function(p){return p.id!==from})[0]||S.pos[0]).id;
@@ -990,7 +994,7 @@ function vSpese(){
   var h=bannerStip();
   h+='<div class="hero"><div class="lab">Uscite del mese</div><div class="tot" style="cursor:pointer" onclick="iSpese()">'+esc(fmtInt(tu))+'<small>€</small></div><div class="pills">'+
    '<span class="pill">'+esc(eur(usc))+' spese + '+esc(eur(fx))+' fisse</span>'+
-   (ent>0?'<span class="pill g">entrate '+esc(eur(ent))+'</span><span class="pill '+(ent-tu>=0?'g':'')+'">resta '+esc(eur(ent-tu))+'</span>':'<span class="pill a">stipendio non ancora registrato</span>')+
+   (ent>0?'<span class="pill g">entrate '+esc(eur(ent))+'</span><span class="pill '+(ent-tu>=0?'g':'')+'">resta '+esc(eur(ent-tu))+'</span><span class="pill '+(ent-tu>=0?'g':'')+'">risparmi il '+esc(pc((ent-tu)/ent*100))+'</span>':'<span class="pill a">stipendio non ancora registrato</span>')+
    (cb>0?'<span class="pill a">cashback ~'+esc(eur2(cb))+'</span>':'')+'</div>'+
    '<div class="note" style="margin:10px 0 14px">Le uscite fisse sono contate per intero ogni mese (quelle annuali divise per 12).</div></div>';
   h+='<div class="acts2"><button class="pri" onclick="fSpesa()">+ Spesa</button><button class="sec" onclick="fStip()">Stipendio arrivato</button></div>';
@@ -1066,7 +1070,8 @@ function fSpesa(pre){pre=pre||{};
    '<label>Pagata da</label>'+sel+
    '<div class="note">Il saldo scelto viene scalato. Con il cash Trade Republic il cashback è calcolato in automatico.</div>'+btns('doSpesa()','Salva'));
 }
-function doSpesa(){
+function doSpesa(){conFlusso(doSpesa0)}
+function doSpesa0(){
   var imp=num(g_('s_imp'));if(imp<=0){document.getElementById('s_imp').focus();return}
   var d=g_('s_d')||today(),da=g_('s_da'),p=da?findP(da):null;
   var mv={id:uid(),d:d,t:'out',imp:r2(imp),cat:g_('s_cat'),nota:g_('s_nota').trim(),da:p?p.id:'',cb:!!(p&&p.piatt==='Trade Republic')};var le=document.getElementById('s_lit');if(le&&num(le.value)>0){mv.lit=num(le.value);var ke=num(g_('s_km'));if(ke>0)mv.km=ke;var au=num(g_('s_au')),ad=num(g_('s_ad'));if(au>0)mv.au=au;if(ad>0)mv.ad=ad;if(document.getElementById('s_nf').checked)mv.nf=true}S.mov.push(mv);
@@ -1074,7 +1079,8 @@ function doSpesa(){
   if(d===today())delete S.nos[d];
   save();closeForm();render();
 }
-function delMov(id){
+function delMov(id){conFlusso(function(){delMov0(id)})}
+function delMov0(id){
   var m=S.mov.filter(function(x){return x.id===id})[0];if(!m)return;
   if(m.t==='out'&&m.da){var p=findP(m.da);if(p){p.cap=r2(num(p.cap)+num(m.imp))}}
   S.mov=S.mov.filter(function(x){return x.id!==id});save();render();
@@ -1099,7 +1105,8 @@ function fStip(){
    (intesaPos()?'':'<div class="note">Non hai una posizione Intesa Sanpaolo: il saldo lasciato su Intesa non viene tracciato.</div>')+
    btns('doStip()','Registra'));
 }
-function doStip(){
+function doStip(){conFlusso(doStip0)}
+function doStip0(){
   var c=stCalc();if(c.imp<=0){document.getElementById('st_imp').focus();return}
   if(!c.tg)return;
   if(c.it){c.it.cap=c.after;c.it.agg=today()}
@@ -1145,12 +1152,13 @@ function nextOcc(g){
 function pacSrc(p){return p.pacDa==='cash'?cashPos():(p.pacDa?findP(p.pacDa):null)}
 var pxBusy=false;
 function refreshPrezzi(man){
-  var L=S.pos.filter(function(p){return num(p.qty)>0&&p.cg});if(!L.length||pxBusy)return;
+  loadPrezzi(man);
+  var L=S.pos.filter(function(p){return num(p.qty)>0&&p.cg&&!isTit(p)});if(!L.length||pxBusy)return;
   if(!man&&S.pxT&&Date.now()-S.pxT<10*60*1000)return;
   var ids=[];L.forEach(function(p){if(ids.indexOf(p.cg)<0)ids.push(p.cg)});pxBusy=true;
   fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(ids.join(','))+'&vs_currencies=eur').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
     var n=0;L.forEach(function(p){var v=d&&d[p.cg]&&d[p.cg].eur;if(v>0){p.px=v;p.cap=Math.round(num(p.qty)*v*100)/100;p.agg=today();n++}});
-    if(n){S.pxT=Date.now();save();render();if(man)toast('Prezzi aggiornati: '+n+(n===1?' posizione.':' posizioni.'))}else if(man)toast('Prezzo non trovato: controlla il codice.');
+    if(n){S.pxT=Date.now();save();render();if(man)toast('Prezzi cripto aggiornati: '+n+(n===1?' posizione.':' posizioni.'))}else if(man)toast('Prezzo cripto non trovato: controlla il codice.');
   }).catch(function(){if(man)toast('Non riesco a leggere i prezzi ora. Riprova tra poco.')}).then(function(){pxBusy=false});
 }
 function dnum(s){return Math.round(new Date(s+'T12:00:00').getTime()/864e5)}
@@ -1179,7 +1187,8 @@ function runInt(){
 function intOggi(){return sum(S.pos,function(p){if(!accrues(p)||ACC.indexOf(p.tipo)<0)return 0;var d=num(p.cap)*tEff(p)/100/365;return p.tipo==='staking'?d:d*(1-num(p.tassa)/100)})}
 function intTotale(){return sum(S.pos,function(p){return num(p.intTot)})}
 function payPos(f){if(f.piatt==='Trade Republic')return cashPos();return S.pos.filter(function(p){return p.piatt===f.piatt&&(p.tipo==='conto'||p.tipo==='fermi')})[0]||null}
-function runFisse(){
+function runFisse(){conFlusso(runFisse0)}
+function runFisse0(){
   var now=new Date(),ty=now.getFullYear(),tm=now.getMonth(),td=now.getDate(),changed=false;
   S.fisse.forEach(function(f){
     var g=num(f.giorno);
@@ -1212,7 +1221,8 @@ function runFisse(){
   });
   if(changed)save();
 }
-function runPac(){
+function runPac(){return conFlusso(runPac0)}
+function runPac0(){
   var now=new Date(),ty=now.getFullYear(),tm=now.getMonth(),td=now.getDate(),changed=false,msgs=[];
   S.pos.forEach(function(p){
     var g=num(p.pacGiorno),pm=num(p.pmt);if(!(pm>0&&g>=1))return;
@@ -1264,7 +1274,7 @@ function fDett(id){
       r('Pagato da',src?esc(src.nome):'non scalato da nessun saldo')+'</div>';
   }
   var net=cap*(tEff(p)-num(p.costi))/100*(1-num(p.tassa)/100)/12;
-  h+='<div class="card"><h2>Cos\'\u00e8 e come lo calcolo</h2><div class="mu">'+esc(INFO_TIPO[p.tipo]||'')+'</div>'+(num(p.tetto)>0?'<div class="mu" style="margin-top:8px">Tasso a livelli: '+esc(pc(num(p.tasso)))+' fino a '+esc(eur(num(p.tetto)))+', poi '+esc(pc(num(p.tassoOltre)))+'.</div>':'')+(num(p.qty)>0&&p.cg?'<div class="mu" style="margin-top:8px">Valore = '+esc(String(num(p.qty)))+' monete \u00d7 prezzo del giorno'+(p.px?' ('+esc(eur(p.px))+').':'.')+'</div>':'')+'</div>';
+  h+='<div class="card"><h2>Cos\'\u00e8 e come lo calcolo</h2><div class="mu">'+esc(INFO_TIPO[p.tipo]||'')+'</div>'+(num(p.tetto)>0?'<div class="mu" style="margin-top:8px">Tasso a livelli: '+esc(pc(num(p.tasso)))+' fino a '+esc(eur(num(p.tetto)))+', poi '+esc(pc(num(p.tassoOltre)))+'.</div>':'')+(num(p.qty)>0&&p.cg?'<div class="mu" style="margin-top:8px">Valore = '+esc(String(num(p.qty)))+(isTit(p)?' quote':' monete')+' \u00d7 prezzo del giorno'+(p.px?' ('+esc(eur2(p.px))+').':'.')+(isTit(p)&&pzInfo(p)?' '+esc(pzInfo(p).nome)+' \u00b7 '+esc(pzInfo(p).borsa)+' \u00b7 '+esc(new Date(pzInfo(p).quando).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+(pzInfo(p).vecchio?' (ultimo prezzo disponibile)':''):'')+'</div>':'')+'</div>';
   h+=(num(p.intTot)>0?'<div class="card"><h2>Interessi accreditati dall\'app</h2>'+r('Totale da quando li segna',eur2(num(p.intTot)))+(accrues(p)&&ACC.indexOf(p.tipo)>=0?r('Oggi circa',eur2(num(p.cap)*tEff(p)/100/365*(p.tipo==='staking'?1:1-num(p.tassa)/100))):'')+'</div>':'')+'<div class="card"><h2>Rendimento ipotizzato</h2>'+r('Tasso lordo annuo',pc(num(p.tasso)))+(num(p.costi)?r('Costi annui',pc(num(p.costi))):'')+r('Tasse sul guadagno',pc(num(p.tassa)))+r('Crescita netta stimata al mese',eur2(net))+
     '<div class="note">'+(p.bloccato?'Vincolato fino alla scadenza. ':'')+(p.variabile?'Tasso variabile: può cambiare. ':'')+'Sono ipotesi tue, non garanzie.</div></div>';
   var T=yearsTo(p);
@@ -1274,6 +1284,157 @@ function fDett(id){
     if(rows)h+='<div class="card"><h2>Previsione netta</h2>'+rows+'</div>';
   }
   sheetOpen(esc(p.nome),h+'<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="openForm(\''+esc(p.id)+'\')">Modifica</button><button class="sec" onclick="closeForm()">Chiudi</button></p>');
+}
+
+/* ===== prezzi automatici di ETF e azioni ===== */
+// L'app pubblica solo i codici (ticker o ISIN) in una segnalazione "titoli" su GitHub; il workflow
+// "Prezzi ETF e azioni" legge le quotazioni e scrive prezzi.json, che l'app applica a quantita' x prezzo.
+var TIT=['etf','azioni','obbl'],PZ=null,TKEY='portafoglio_titoli';
+var PZ_URL='https://raw.githubusercontent.com/francescocaruso487-tech/Portafoglio/main/prezzi.json';
+function isTit(p){return TIT.indexOf(p.tipo)>=0}
+function titoliCodici(){var L=[];S.pos.forEach(function(p){if(isTit(p)&&num(p.qty)>0&&p.cg){var c=String(p.cg).trim().toUpperCase();if(L.indexOf(c)<0)L.push(c)}});return L.sort()}
+function titoliSync(){
+  var L=titoliCodici(),t=ghTok(),k=JSON.stringify(L),pub='';try{pub=localStorage.getItem(TKEY)||''}catch(e){}
+  if(!L.length||!t||pub===k)return;
+  fetch(GAPI,{method:'POST',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({title:'titoli',body:'Codici dei titoli di cui l’app chiede il prezzo (nessuna quantità né importo). Creato dall’app, non modificare.\n\n```json\n'+k+'\n```'})})
+  .then(function(r){if(!r.ok)throw 0;try{localStorage.setItem(TKEY,k)}catch(e){}toast('Codici inviati: i prezzi arrivano entro qualche minuto.')}).catch(function(){});
+}
+function applicaPrezzi(){
+  if(!PZ||!PZ.prezzi)return 0;var n=0;
+  S.pos.forEach(function(p){if(!isTit(p)||!(num(p.qty)>0)||!p.cg)return;var x=PZ.prezzi[String(p.cg).trim().toUpperCase()];if(!x||!(x.eur>0))return;
+    var c=r2(num(p.qty)*x.eur);if(p.px!==x.eur||num(p.cap)!==c){p.px=x.eur;p.cap=c;p.pxQ=x.quando;p.agg=today();n++}});
+  return n;
+}
+function loadPrezzi(man){
+  try{var c=localStorage.getItem('portafoglio_pz');if(c&&!PZ)PZ=JSON.parse(c)}catch(e){}
+  if(!titoliCodici().length)return;
+  titoliSync();
+  fetch(PZ_URL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    if(!j||!j.prezzi)throw 0;if(!PZ||String(j.aggiornato)>=String(PZ.aggiornato||'')){PZ=j;try{localStorage.setItem('portafoglio_pz',JSON.stringify(j))}catch(e){}}
+  }).catch(function(){}).then(function(){var n=applicaPrezzi();if(n){save();render()}
+    if(man){var mancano=titoliCodici().filter(function(c){return !(PZ&&PZ.prezzi&&PZ.prezzi[c])});
+      toast(mancano.length?(ghTok()?'Prezzo non ancora disponibile per '+mancano.join(', ')+': riprova tra qualche minuto.':'Per i prezzi di ETF e azioni serve il token GitHub (Dati → Notifiche).'):'Prezzi di ETF e azioni aggiornati.')}});
+}
+function pzInfo(p){var x=PZ&&PZ.prezzi&&PZ.prezzi[String(p.cg||'').toUpperCase()];return x||null}
+
+/* ===== flussi: soldi entrati o usciti dal patrimonio (non rendimento) ===== */
+function totCap(){return sum(S.pos,function(p){return num(p.cap)})}
+function flusso(v){v=r2(v);if(!v||!isFinite(v))return;if(!Array.isArray(S.flx))S.flx=[];S.flx.push({d:today(),v:v});if(S.flx.length>3000)S.flx=S.flx.slice(-3000)}
+function conFlusso(fn){var t0=totCap();var r=fn(),d=r2(totCap()-t0);if(d){flusso(d);save()}return r}
+function flussiIniziali(){
+  // prima volta: ricostruisce i flussi dai movimenti gia' registrati, da quando esiste l'andamento
+  var H=Array.isArray(S.hist)?S.hist:[],da=H.length?H[0].d:today(),F=[];
+  S.mov.forEach(function(m){if(m.d<da)return;if(m.t==='in')F.push({d:m.d,v:r2(num(m.imp))});else if(m.da)F.push({d:m.d,v:-r2(num(m.imp))})});
+  S.log.forEach(function(l){if(l.d<da)return;var m=/^Addebito .*: -([\d.]+,\d{2})/.exec(l.t||'');if(m)F.push({d:l.d,v:-num(m[1].replace(/\./g,''))})});
+  F.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:0)});S.flx=F;S.flxDa=da;
+}
+function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function rendPeriodo(inizio){
+  var H=(S.hist||[]).filter(function(x){return x.d<today()});if(!H.length)return null;
+  var da=inizio&&inizio>S.flxDa?inizio:S.flxDa,b=null;
+  for(var i=H.length-1;i>=0;i--)if(H[i].d<da){b=H[i];break}
+  if(!b)b=H[0];
+  var v1=totCap(),T=dnum(today())-dnum(b.d),F=0,W=0;if(T<=0)return null;
+  (S.flx||[]).forEach(function(f){if(f.d>b.d){F+=f.v;W+=f.v*(dnum(today())-dnum(f.d))/T}});
+  var g=v1-b.v-F,den=b.v+W;
+  return {da:b.d,v0:b.v,v1:v1,F:r2(F),g:r2(g),pct:den>0?g/den*100:null,gg:T};
+}
+var RP=[['mese','Mese'],['anno','Anno'],['12m','12 mesi'],['tutto','Tutto']],rpSel='mese';
+function rpInizio(k){var t=today();if(k==='mese')return t.slice(0,8)+'01';if(k==='anno')return t.slice(0,5)+'01-01';if(k==='12m')return addDays(t,-365);return null}
+function setRP(k){rpSel=k;var e=document.getElementById('rpBox');if(e)e.innerHTML=rpBody()}
+function rpBody(){
+  var r=rendPeriodo(rpInizio(rpSel)),sg=function(v){return (v<0?'−':'+')+eur2(Math.abs(v))};
+  var ch='<div class="chips" style="margin-bottom:8px">'+RP.map(function(x){return '<button class="chip'+(rpSel===x[0]?' on':'')+'" onclick="setRP(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>';
+  if(!r)return ch+'<div class="mu">Servono almeno due giorni di dati: torna domani.</div>';
+  var h=ch+'<div class="'+(r.g<0?'neg':'posv')+'" style="font-size:26px;font-weight:600">'+esc(sg(r.g))+(r.pct!=null?' <span style="font-size:16px">('+esc((r.pct<0?'−':'+')+pc(Math.abs(r.pct)))+')</span>':'')+'</div>'+
+   '<div class="mu" style="margin-bottom:6px">dal '+esc(dt(r.da))+(r.da>(rpInizio(rpSel)||'')&&rpSel!=='tutto'?' (prima non ci sono dati)':'')+'</div>'+
+   irowS('Patrimonio allora',eur2(r.v0))+irowS('Patrimonio oggi',eur2(r.v1))+irowS('Soldi entrati meno usciti',sg(r.F),'stipendio, spese, uscite fisse, posizioni aggiunte o tolte')+irowS('Rendimento',sg(r.g),'interessi, prezzi, rivalutazioni');
+  return h+'<div class="note" style="margin:6px 0 0">Il rendimento è la variazione del patrimonio senza i soldi che hai messo o tolto. La percentuale tiene conto di quando sono entrati (metodo Dietz).</div>';
+}
+function rendCard(){
+  if(!S.pos.length)return '';
+  var rs=risparmioMedio();
+  return '<div class="sechead"><h2>Rendimento per periodo</h2></div><div class="card"><div id="rpBox">'+rpBody()+'</div>'+
+   (rs?'<div style="border-top:1px solid var(--ln);margin-top:10px;padding-top:4px">'+irowS('Tasso di risparmio',pc(rs.r*100),rs.n===1?'mese '+rs.mesi[0]:'media di '+rs.n+' mesi ('+rs.mesi.join(', ')+')','go(\'spese\')')+'</div>':'')+'</div>';
+}
+
+/* ===== tasso di risparmio ===== */
+function meseLab(mo){return new Date(mo+'-15T12:00:00').toLocaleDateString('it-IT',{month:'short',year:'2-digit'})}
+function risparmioMese(mo){
+  var ent=0,usc=0;S.mov.forEach(function(m){if(ym(m.d)!==mo)return;if(m.t==='in')ent+=num(m.imp);else usc+=num(m.imp)});
+  usc+=fisseMese();return ent>0?{ent:ent,usc:usc,r:(ent-usc)/ent}:null;
+}
+function risparmioMedio(){
+  // ultimi 3 mesi chiusi con lo stipendio registrato; se non ci sono, il mese in corso
+  var t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1,L=[],E=0,U=0;
+  for(var i=1;i<=12&&L.length<3;i++){var k=pacKey(y,m-i),x=risparmioMese(k);if(x){L.push(meseLab(k));E+=x.ent;U+=x.usc}}
+  if(!L.length){var c=risparmioMese(ym(t));if(!c)return null;return {r:c.r,n:1,mesi:[meseLab(ym(t))+' (in corso)']}}
+  return {r:(E-U)/E,n:L.length,mesi:L.reverse()};
+}
+
+/* ===== X-ray: controlli automatici sul portafoglio ===== */
+var XDEF={emMesi:6,maxCosti:0.5,maxCrisi:25,infl:2,maxGar:100000,off:{}};
+function xs(){var x=S.set.x||{};Object.keys(XDEF).forEach(function(k){if(x[k]==null)x[k]=k==='off'?{}:XDEF[k]});S.set.x=x;return x}
+function spesaMensile(){
+  var t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1,tot=0,n=0;
+  for(var i=1;i<=3;i++){var k=pacKey(y,m-i),s=0,any=false;S.mov.forEach(function(q){if(q.t==='out'&&ym(q.d)===k){s+=num(q.imp);any=true}});if(any){tot+=s;n++}}
+  var v=n?tot/n:sum(S.mov,function(q){return q.t==='out'&&ym(q.d)===ym(t)?num(q.imp):0});
+  return v+fisseMese();
+}
+function xray(){
+  var P=S.pos,X=xs(),R=[],tot=totCap();if(!P.length||!(tot>0))return R;
+  var add=function(id,sez,t,ok,val,x){R.push({id:id,sez:sez,t:t,ok:ok,val:val,x:x,off:!!X.off[id]})};
+  var byP={};P.forEach(function(p){byP[p.piatt]=(byP[p.piatt]||0)+num(p.cap)});
+  var top=Object.keys(byP).sort(function(a,b){return byP[b]-byP[a]})[0],ts=byP[top]/tot*100;
+  add('piatt','Piattaforme','Concentrazione su una piattaforma',ts<=S.set.maxPiatt,pc(ts)+' su '+top,'La piattaforma più grande non deve superare il '+S.set.maxPiatt+'% del patrimonio.');
+  var liqP={};P.forEach(function(p){if(p.tipo==='conto'||p.tipo==='fermi')liqP[p.piatt]=(liqP[p.piatt]||0)+num(p.cap)});
+  var over=Object.keys(liqP).filter(function(k){return k!=='Crypto.com'&&liqP[k]>X.maxGar});
+  add('gar','Piattaforme','Liquidità entro la garanzia dei depositi',!over.length,over.length?over.join(', '):'ok','I conti sono garantiti fino a '+eur(X.maxGar)+' per banca (FITD in Italia, fondi simili all’estero). Le cripto non hanno garanzia.');
+  var av=(OFF&&OFF.avvisi||[]).filter(function(a){return P.some(function(p){return String(p.piatt).toLowerCase().indexOf(String(a.piatt).toLowerCase())>=0})});
+  add('news','Piattaforme','Nessuna notizia critica sulle tue piattaforme',!av.length,av.length?av.map(function(a){return a.piatt}).join(', '):'nessuna',av.length?av.map(function(a){return a.titolo}).join('. '):'Dal catalogo aggiornato in automatico.');
+  var cr=sum(P,function(p){return (TIPI[p.tipo]||{}).cl==='Cripto'?num(p.cap):0})/tot*100;
+  add('cripto','Rischio','Quota cripto',cr<=S.set.maxCripto,pc(cr),'Le cripto non devono superare il '+S.set.maxCripto+'% del patrimonio.');
+  var v=STS[0].v,loss=sum(P,function(p){return -num(p.cap)*num(v[stGrp(p)])/100})/tot*100;
+  add('crisi','Rischio','Perdita in una crisi azionaria',loss<=X.maxCrisi,'−'+pc(loss),'Scenario dello stress test (azioni −35%, cripto −50%): la perdita non deve superare il '+X.maxCrisi+'%.');
+  var lib=sum(P,function(p){return (p.tipo==='conto'||p.tipo==='fermi')&&!p.bloccato?num(p.cap):0}),sm=spesaMensile();
+  if(sm>0){var mesi=lib/sm;add('emerg','Liquidità','Fondo di emergenza',mesi>=X.emMesi,fmtInt(mesi)+' mesi','Liquidità libera '+eur(lib)+' contro circa '+eur(sm)+' di uscite al mese (spese registrate + fisse). Obiettivo: almeno '+X.emMesi+' mesi.')}
+  else add('emerg','Liquidità','Fondo di emergenza',null,'senza dati','Registra spese o uscite fisse per calcolarlo.');
+  var idle=sum(P,function(p){return (p.tipo==='fermi'||num(p.tasso)<=0.5)&&!p.bloccato?num(p.cap):0});
+  add('idle','Liquidità','Soldi fermi senza interessi',idle<num(S.set.minIdle),eur(idle),'Segnala quando i soldi senza interesse superano '+eur(num(S.set.minIdle))+'.');
+  var oT=P.filter(function(q){return num(q.tetto)>0&&num(q.cap)>num(q.tetto)});
+  add('tetto','Liquidità','Conti a livelli entro il tetto',!oT.length,oT.length?oT.map(function(q){return q.nome}).join(', '):'ok','Oltre il tetto il tasso scende: conviene spostare il sovrappiù.');
+  var cp=cashPos(),plans=sum(P,function(p){return p.piatt==='Trade Republic'?num(p.pmt):0});
+  if(cp&&plans>0)add('pac','Liquidità','Cash sufficiente per i piani',num(cp.cap)>=plans,eur(num(cp.cap))+' su '+eur(plans),'Il cash Trade Republic deve coprire i versamenti mensili dei piani.');
+  var co=sum(P,function(p){return num(p.cap)*num(p.costi)})/tot;
+  add('costi','Costi e rendimento','Costi annui medi',co<=X.maxCosti,pc(co),'Media pesata dei costi annui (TER, commissioni): obiettivo sotto lo '+pc(X.maxCosti)+'.');
+  var sic=P.filter(function(p){var c=(TIPI[p.tipo]||{}).cl;return c==='Sicuri'||c==='Liquidità ferma'}),sc=sum(sic,function(p){return num(p.cap)});
+  if(sc>0){var nr=sum(sic,function(p){return num(p.cap)*posNet(p)})/sc;add('infl','Costi e rendimento','Liquidità e sicuri battono l’inflazione',nr>=X.infl,pc(nr)+' netti','Rendimento netto medio di conti, buoni e obbligazioni contro un’inflazione del '+pc(X.infl)+'.')}
+  var old=P.filter(function(p){return p.agg&&(Date.now()-new Date(p.agg).getTime())/864e5>30});
+  add('agg','Dati','Saldi aggiornati negli ultimi 30 giorni',!old.length,old.length?old.length+' da aggiornare':'tutti',old.length?old.slice(0,5).map(function(p){return p.nome}).join(', '):'Ogni posizione è stata aggiornata di recente.');
+  var mk=P.filter(function(p){return (isTit(p)&&p.tipo!=='obbl'||p.tipo==='cripto')&&num(p.cap)>0});
+  if(mk.length){var nop=mk.filter(function(p){return !(num(p.qty)>0&&p.cg)});add('px','Dati','Prezzi automatici su ETF, azioni e cripto',!nop.length,nop.length?nop.length+' senza':'tutti',nop.length?'Aggiungi quantità e codice in Modifica: '+nop.map(function(p){return p.nome}).join(', ')+'.':'Il valore segue il prezzo di mercato da solo.')}
+  return R;
+}
+function xScore(){var R=xray().filter(function(r){return !r.off&&r.ok!=null});return {ok:R.filter(function(r){return r.ok}).length,n:R.length}}
+function xCard(){
+  var s=xScore();if(!s.n)return '';var ko=s.n-s.ok;
+  return '<div class="card alert '+(ko?'':'ok')+'" style="cursor:pointer" onclick="openXray()"><b>X-ray: '+s.ok+' controlli su '+s.n+' superati</b>'+(ko?(ko===1?'1 punto da guardare':ko+' punti da guardare')+' tra rischio, liquidità, costi e dati.':'Nessun punto critico con le soglie che hai scelto.')+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli e le soglie</div></div>';
+}
+function openXray(){
+  var R=xray(),X=xs(),sez=[];R.forEach(function(r){if(sez.indexOf(r.sez)<0)sez.push(r.sez)});
+  var ic=function(r){if(r.off)return '<span class="mu">–</span>';if(r.ok==null)return '<span class="mu">?</span>';return r.ok?'<span class="posv">✓</span>':'<span class="neg">!</span>'};
+  var h=sez.map(function(s){return isec(s)+R.filter(function(r){return r.sez===s}).map(function(r){
+    return '<div class="row" style="padding:8px 0;align-items:flex-start;'+(r.off?'opacity:.5':'')+'"><span style="display:flex;gap:10px"><b style="width:14px;text-align:center">'+ic(r)+'</b><span>'+esc(r.t)+'<br><span class="mu" style="font-size:12px">'+esc(r.x)+'</span></span></span><b style="white-space:nowrap;padding-left:8px">'+esc(r.val)+'</b></div>'}).join('')}).join('');
+  var inp=function(id,l,v){return '<div><label>'+l+'</label><input inputmode="decimal" id="'+id+'" value="'+esc(v)+'"></div>'};
+  h+=isec('Soglie')+'<div class="two">'+inp('xEm','Fondo emergenza (mesi)',X.emMesi)+inp('xCo','Costi massimi (%)',X.maxCosti)+'</div><div class="two">'+inp('xCr','Perdita max in crisi (%)',X.maxCrisi)+inp('xIn','Inflazione (%)',X.infl)+'</div>'+
+   '<div class="note">Piattaforma, cripto e soldi fermi usano le soglie in Dati.</div>'+isec('Controlli attivi')+R.map(function(r){return '<div class="chk"><input type="checkbox" id="xo_'+r.id+'"'+(r.off?'':' checked')+'><span>'+esc(r.t)+'</span></div>'}).join('');
+  sheetOpen('X-ray del portafoglio','<div class="mu">Controlli automatici ispirati agli strumenti professionali. Sono indicazioni con le tue soglie, non consigli di investimento.</div>'+h+btns('saveXray()','Salva soglie'));
+}
+function saveXray(){
+  var X=xs(),g=function(id,d){var e=document.getElementById(id);var v=e?num(e.value):d;return v>0?v:d};
+  X.emMesi=g('xEm',6);X.maxCosti=g('xCo',0.5);X.maxCrisi=g('xCr',25);X.infl=g('xIn',2);
+  xray().forEach(function(r){var e=document.getElementById('xo_'+r.id);if(e){if(e.checked)delete X.off[r.id];else X.off[r.id]=1}});
+  save();closeForm();render();
 }
 
 /* ===== riepilogo per Claude ===== */

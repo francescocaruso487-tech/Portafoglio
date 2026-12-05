@@ -1,0 +1,52 @@
+name: Prezzi ETF e azioni
+on:
+  schedule:
+    - cron: '7 9-21/2 * * 1-5'
+      timezone: 'Europe/Rome'
+    - cron: '37 22 * * 1-5'
+      timezone: 'Europe/Rome'
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      titoli:
+        description: Prova senza salvare (codici separati da virgola, es. VWCE.DE,IE00B4L5Y983)
+        type: string
+        default: ''
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: prezzi
+  cancel-in-progress: false
+jobs:
+  prezzi:
+    # una segnalazione fa partire il giro solo se e' "titoli" ed e' del proprietario
+    if: github.event_name != 'issues' || (startsWith(github.event.issue.title, 'titoli') && github.event.issue.user.login == github.repository_owner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Test
+        run: node automazione/test.js
+      - name: Leggi i prezzi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITOLI: ${{ inputs.titoli }}
+        run: node automazione/prezzi.js
+      - name: Salva prezzi
+        if: ${{ !cancelled() && !inputs.titoli }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f prezzi.json ] || exit 0
+          git add prezzi.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Aggiorna prezzi ($(TZ=Europe/Rome date '+%d/%m %H:%M'))"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase -X theirs; done
+          exit 1
