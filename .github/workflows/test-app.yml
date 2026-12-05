@@ -1,0 +1,37 @@
+name: Test app
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'sw.js', 'manifest.json', 'tests/**', '.github/workflows/test-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-app
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Installa Playwright
+        run: |
+          mkdir -p "$RUNNER_TEMP/dip" && cd "$RUNNER_TEMP/dip"
+          npm init -y >/dev/null
+          npm i playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Prova l'app come su un telefono
+        env:
+          NODE_PATH: ${{ runner.temp }}/dip/node_modules
+        run: node tests/app.test.js
+      - name: Salva gli screenshot
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-app
+          path: tests/screenshots/
+          retention-days: 30

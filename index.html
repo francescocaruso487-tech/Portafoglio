@@ -149,13 +149,51 @@ html.ios a{color:var(--ac)}
 html.ios .alert{border-left-width:.5px}
 html.ios .alert.in::before{background:var(--ac)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html.ios .card,html.ios .pc,html.ios .hero,html.ios nav{background:var(--bg2)}}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.eye{background:none;border:0;color:var(--mu);width:40px;height:40px;margin:-6px -8px 0 0;border-radius:12px;display:grid;place-items:center}
+.eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.eye[aria-pressed=true]{color:var(--ac2)}
+/* ===== v3.12 rifinitura del tema oro, metodo unslop di Damir Sokolovsky (github.com/heydamir/unslop, CC BY 4.0) =====
+   Direzione: un libro mastro privato, di sera. Carattere: calmo, esatto, un po' caldo. Mondo: inchiostro e ottone.
+   Momento: la cifra del patrimonio e la curva di crescita. Firma: la riga d'ottone sotto il totale. */
+html:not(.ios){--bg:#0b0d12;--bg2:#12151c;--card:#14171e;--card2:#1a1e26;--tx:#ece8dd;--mu:#959aa6;--ln:#ffffff14;--ac:#d4a84f;--ac2:#e6c47a;--ok:#5fbf9a;--er:#e7838b;--wa:#d9a94e;--r:20px}
+html:not(.ios) body{background:var(--bg);background-image:none}
+html:not(.ios) .card,html:not(.ios) .pc{background:var(--card);border:1px solid var(--ln);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not(.ios) .card{padding:20px}
+html:not(.ios) .pc{border-radius:16px}
+html:not(.ios) .hero{background:var(--card);border:1px solid var(--ln);box-shadow:none;border-radius:24px;-webkit-backdrop-filter:none;backdrop-filter:none;padding:24px 20px 8px}
+html:not(.ios) .hero .tot{font-weight:300;padding-bottom:12px;margin-bottom:12px;background:linear-gradient(var(--ac),var(--ac)) 0 100%/48px 1px no-repeat}
+html:not(.ios) .hero .tot small{color:var(--ac)}
+html:not(.ios) .pill{background:#ffffff0a;border:1px solid var(--ln)}
+html:not(.ios) .pill.g{background:none;color:var(--ok)}
+html:not(.ios) .pill.a{background:none;color:var(--ac2);border-color:#d4a84f40}
+html:not(.ios) .chip{background:none;border-color:var(--ln)}
+html:not(.ios) .chip.on{background:var(--ac);border-color:var(--ac);color:#1d1606;font-weight:500}
+html:not(.ios) nav{background:#12151cf0;border:1px solid var(--ln);box-shadow:0 8px 24px #0008}
+html:not(.ios) nav button.on{background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff12;color:var(--ac2)}
+html:not(.ios) button.pri{background:var(--ac);color:#1d1606;border:0;border-radius:12px;box-shadow:none;text-shadow:none;font-weight:600;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not(.ios) button.sec,html:not(.ios) button.dan,html:not(.ios) .mini{background:none;border:1px solid #ffffff1f;border-radius:12px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not(.ios) .mini{border-radius:10px}
+html:not(.ios) .fab{border-radius:28px;box-shadow:0 8px 20px #0009}
+html:not(.ios) .sheet{background:var(--bg2);border:1px solid var(--ln);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:none}
+html:not(.ios) .modal{background:#000000b3;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not(.ios) input,html:not(.ios) select,html:not(.ios) textarea{background:var(--card2);border:1px solid var(--ln);border-radius:10px;box-shadow:none}
+html:not(.ios) .bar{background:#ffffff0f}
+html:not(.ios) .bar>i{background:var(--ac)}
+html:not(.ios) .ver{background:none;border:1px solid var(--ln);color:var(--mu);-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not(.ios) .sc .d{background:#ffffff0a}
+html:not(.ios) .sc .d.s{background:none;color:var(--ac2);border:1px solid #d4a84f40}
+html:not(.ios) .sc .d.x{background:none;color:var(--ok)}
+html:not(.ios) h1{font-weight:500;letter-spacing:0}
+html:not(.ios) .sechead h2,html:not(.ios) .card h2{font-weight:500}
+html:not(.ios) button{transition:background-color .15s,color .15s,transform .12s}
 #main{overflow-wrap:anywhere}
 input[type=range]{width:100%;accent-color:var(--ac)}
 </style>
 <script>try{if(localStorage.getItem('portafoglio_tema')!=='oro')document.documentElement.classList.add('ios')}catch(e){document.documentElement.classList.add('ios')}</script>
 </head>
 <body>
-<header><div class="ver" id="ver"></div><h1>Il mio portafoglio</h1><div class="sub" id="sub"></div></header>
+<header><div class="hrow"><div class="ver" id="ver"></div><button id="risBtn" class="eye" onclick="setRis(!RIS)" aria-pressed="false" aria-label="Nascondi gli importi"></button></div><h1>Il mio portafoglio</h1><div class="sub" id="sub"></div></header>
 <main id="main"></main>
 <nav id="nav"></nav>
 <div id="modal" hidden></div>
@@ -163,8 +201,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <script>
 /* ===== dati e calcoli ===== */
 var KEY='portafoglio_v1';
-var APP_VERSION='3.11.1',APP_DATE='5 dic 2026';
+var APP_VERSION='3.12',APP_DATE='5 dic 2026';
 var CHANGELOG=[
+ ['3.12','Nuovo: modalit\u00e0 riservata (occhio in alto, nasconde gli importi); calcolatore FIRE "Quando posso smettere di lavorare?" in Consigli; rendimento confrontato con inflazione e BOT 12 mesi; export per Ghostfolio in Dati. Tema vetro scuro e oro rifinito (meno bagliori e sfumature) con il metodo unslop di Damir Sokolovsky'],
  ['3.11.1','Prezzi automatici solo per le cripto: ETF e azioni restano da aggiornare a mano'],
  ['3.11','Nuovo, ispirato a Ghostfolio: X-ray del portafoglio con controlli automatici e soglie (concentrazione, garanzia depositi, crisi, fondo di emergenza, costi, inflazione, dati); rendimento per periodo (mese, anno, 12 mesi, tutto) senza contare stipendio e spese; tasso di risparmio'],
  ['3.10','Nuovo: Andamento reale nel Quadro. L\u2019app registra il patrimonio ogni giorno e ne mostra il grafico (compare dal secondo giorno)'],
@@ -219,8 +258,8 @@ var tab='quadro';
 
 function num(x){var n=parseFloat(String(x).replace(',','.'));return isFinite(n)?n:0}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function eur(n){return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0,useGrouping:'always'}).format(n)}
-function eur2(n){return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}).format(n)}
+function eur(n){if(RIS)return MASK+'\u00a0\u20ac';return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0,useGrouping:'always'}).format(n)}
+function eur2(n){if(RIS)return MASK+'\u00a0\u20ac';return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}).format(n)}
 function pc(n){return (Math.round(n*10)/10).toString().replace('.',',')+'%'}
 function dt(s){var d=new Date(s);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'})}
 function sum(a,f){var t=0;for(var i=0;i<a.length;i++)t+=f(a[i]);return t}
@@ -289,7 +328,7 @@ var CCOL={'Sicuri':'#43c6a6','Azionario':'#9a86ff','Cripto':'#f2b84b','Liquidit�
 var FALL=['#d4a84f','#5b9bff','#ff7a85','#6fd47f','#9a86ff','#43c6a6','#f2b84b','#8f9bb3'];
 var dmode='classe',animGrowth=true;
 function col(map,n,i){return map[n]||FALL[i%FALL.length]}
-function eurC(n){return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',notation:'compact',maximumFractionDigits:1}).format(n)}
+function eurC(n){if(RIS)return MASK;return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',notation:'compact',maximumFractionDigits:1}).format(n)}
 function setD(m){dmode=m;animGrowth=false;render()}
 function donut(map,tot,cmap){
   var k=Object.keys(map).filter(function(n){return map[n]>0}).sort(function(a,b){return map[b]-map[a]});
@@ -335,7 +374,7 @@ function vQuadro0(){
   var wr=tot?sum(P,function(p){return num(p.cap)*tEff(p)})/tot:0;
   var y1=sum(P,function(p){return valueAt(p,1).netto}),y20=sum(P,function(p){return valueAt(p,20).netto});
   var d1=y1-tot,xsc=xScore();
-  var h='<div class="hero"><div class="lab">Patrimonio censito</div><div class="tot" style="cursor:pointer" onclick="iTot()">'+esc(new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}).format(Math.round(tot)))+'<small>\u20ac</small></div>'+
+  var h='<div class="hero"><div class="lab">Patrimonio censito</div><div class="tot" style="cursor:pointer" onclick="iTot()">'+esc(RIS?MASK:new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}).format(Math.round(tot)))+'<small>\u20ac</small></div>'+
    '<div class="pills"><span class="pill a" style="cursor:pointer" onclick="iRend()">rendimento medio '+pc(wr)+'</span><span class="pill '+(d1>=0?'g':'')+'" style="cursor:pointer" onclick="i1y()">'+(d1>=0?'+':'')+esc(eur(d1))+' netti in 1 anno</span><span class="pill" style="cursor:pointer" onclick="iPosN()">'+P.length+' posizioni</span>'+(intOggi()>0?'<span class="pill g" style="cursor:pointer" onclick="iDay()">\u2248 +'+esc(eur2(intOggi()))+' al giorno</span>':'')+(intTotale()>0?'<span class="pill g" style="cursor:pointer" onclick="iAcc()">interessi accreditati '+esc(eur2(intTotale()))+'</span>':'')+(xsc.n?'<span class="pill '+(xsc.ok===xsc.n?'g':'a')+'" style="cursor:pointer" onclick="openXray()">X-ray '+xsc.ok+'/'+xsc.n+'</span>':'')+'</div>'+
    growth(P)+'<div class="note" style="margin:0 0 12px">Linea piena: valore netto stimato. Tratteggio: quanto hai versato. Sono ipotesi con i tassi che hai impostato, non garanzie.</div></div>';
   h+=rendCard()+histCard();
@@ -576,8 +615,9 @@ function openWhatIf(){
 function vCons(){
   var dmc='<div class="card"><h2>Dove li metto?</h2><div class="mu">Hai ricevuto dei soldi o vuoi spostarli? Scegli importo, durata e rischio: ti mostro le offerte che rendono di pi\u00f9 al netto di tasse e bollo, anche di altre banche.</div><p><button class="pri" onclick="openDM()">Apri</button></p></div>';
   var stc='<div class="card"><h2>Stress test</h2><div class="mu">E se le borse crollano o le cripto perdono il 70%? Vedi quanto perde il tuo patrimonio e dove fa pi\u00f9 male.</div><p><button class="pri" onclick="openStress()">Apri</button></p></div>';
+  var fic='<div class="card"><h2>Quando posso smettere di lavorare?</h2><div class="mu">Calcolo FIRE: quanto patrimonio serve perch\u00e9 le tue spese si paghino da sole, e quando ci arrivi con il risparmio di oggi.</div><p><button class="pri" onclick="openFire()">Apri</button></p></div>';
   var wic='<div class="card"><h2>E se sposto dei soldi?</h2><div class="mu">Prova uno spostamento tra due posizioni e guarda come cambiano interessi, ripartizione e peso delle piattaforme.</div><p><button class="pri" onclick="openWhatIf()">Apri</button></p></div>';
-  var h=xCard()+avvisiCard()+dmc+(S.pos.length?stc+(S.pos.length>1?wic:''):'')+ctlCard()+offAlerts().map(function(a){return '<div class="card alert" style="cursor:pointer" onclick="openDM()"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per vedere le alternative</div></div>'}).join('')+consigli().map(function(a,i){return '<div class="card alert '+a.c+'" style="cursor:pointer" onclick="iCons('+i+')"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli</div></div>'}).join('');
+  var h=xCard()+avvisiCard()+dmc+(S.pos.length?fic+stc+(S.pos.length>1?wic:''):'')+ctlCard()+offAlerts().map(function(a){return '<div class="card alert" style="cursor:pointer" onclick="openDM()"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per vedere le alternative</div></div>'}).join('')+consigli().map(function(a,i){return '<div class="card alert '+a.c+'" style="cursor:pointer" onclick="iCons('+i+')"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli</div></div>'}).join('');
   if(!S.pos.length)return dmc+ctlCard()+'<div class="card empty">Aggiungi prima qualche posizione.</div>';
   h+='<div class="card"><h2>Analisi con Claude</h2><div class="mu">Copia un riepilogo del tuo portafoglio e incollalo in una chat con Claude: potrà ragionare con i dati e cercare sul web le novità di oggi. Nell\'app non è collegato nulla: il riepilogo lo porti tu.</div><p><button class="pri" onclick="copyPrompt()">Copia riepilogo per Claude</button></p><div class="note" id="aiMsg"></div></div>';
   return h;
@@ -809,7 +849,7 @@ function vDati(){
    '<p><button class="sec" onclick="saveSet()">Salva obiettivi e soglie</button></p></div>'+
    vNotif()+
    '<div class="card"><h2>Backup</h2><div class="mu">Ogni modifica si salva da sola su questo dispositivo, senza account e senza internet. Se cancelli i dati del browser o disinstalli l\'app i dati si perdono: scarica ogni tanto il file di backup.</div>'+
-   '<p><button class="pri" onclick="doDownload()">Scarica file di backup</button> <button class="sec" onclick="doCopy()">Copia testo</button></p><label>Ripristina da file</label><input type="file" accept=".json,application/json" onchange="doFile(this)"><label>Incolla qui un backup per ripristinarlo</label><textarea id="imp" rows="4"></textarea>'+
+   '<p><button class="pri" onclick="doDownload()">Scarica file di backup</button> <button class="sec" onclick="doCopy()">Copia testo</button> <button class="sec" onclick="doGhostfolio()">Esporta per Ghostfolio</button></p><label>Ripristina da file</label><input type="file" accept=".json,application/json" onchange="doFile(this)"><label>Incolla qui un backup per ripristinarlo</label><textarea id="imp" rows="4"></textarea>'+
    '<p><button class="sec" onclick="doImport()">Ripristina da backup</button> <button class="dan" onclick="doReset()">Cancella tutto</button></p><div id="bkMsg" class="note"></div></div>'+
    '<div class="card"><h2>Aggiungi posizioni da testo</h2><div class="mu">Incolla un elenco di posizioni (per esempio preparato da Claude). Vengono aggiunte alle tue, senza cancellare niente.</div><textarea id="addTxt" rows="3" placeholder="[ ... ]"></textarea><p><button class="sec" onclick="doAdd()">Aggiungi posizioni</button></p><div class="note" id="addMsg"></div></div>'+
    '<div class="card"><h2>Aggiornamenti</h2><div class="mu">Hai la versione v'+esc(APP_VERSION)+'. Se hai la sensazione che l\'app non sia aggiornata, tocca il pulsante: i tuoi dati non vengono toccati.</div><p><button class="pri" onclick="updateApp()">Aggiorna app</button></p><div class="note" id="upMsg"></div></div>'+
@@ -823,7 +863,7 @@ function render(){
   runInt();
   var ag=animGrowth;
   var ve=document.getElementById('ver');if(ve)ve.textContent='v'+APP_VERSION+' \u00b7 '+APP_DATE;
-  setSub();
+  setSub();risBtn();
   var m=document.getElementById('main');
   m.innerHTML={quadro:vQuadro,pos:vPos,spese:vSpese,scad:vScad,cons:vCons,dati:vDati}[tab]();
   var ic={quadro:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pos:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',spese:'<path d="M3 7a2 2 0 0 1 2-2h13v3"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1"/>',scad:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',cons:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',dati:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>'};
@@ -872,7 +912,7 @@ function tipoChange(){var t=document.getElementById('f_tipo').value;var T=TIPI[t
   document.getElementById('f_var').checked=(t==='conto'||t==='staking');document.getElementById('f_blk').checked=(t==='buono');
   if(t==='fermi')document.getElementById('f_tasso').value=0}
 function closeForm(){var m=document.getElementById('modal');var was=!m.hidden;m.hidden=true;m.innerHTML='';if(was&&history.state&&history.state.m){try{history.back()}catch(e){}}}
-function saveForm(id,isNew){conFlusso(function(){saveForm0(id,isNew)});titoliSync()}
+function saveForm(id,isNew){conFlusso(function(){saveForm0(id,isNew)});titoliSync();var p=findP(id);if(p&&num(p.qty)>0&&p.cg&&!isTit(p))refreshPrezzi(true)}
 function saveForm0(id,isNew){
   var g=function(k){return document.getElementById(k).value};
   var nome=g('f_nome').trim();if(!nome){document.getElementById('f_nome').focus();return}
@@ -993,7 +1033,7 @@ function vSpese(){
   var fx=fisseMese(),tu=usc+fx;
   var cb=(sum(M,function(m){return m.t==='out'&&m.cb?num(m.imp):0})+sum(S.fisse,function(f){return f.piatt==='Trade Republic'?(f.freq==='anno'?num(f.imp)/12:num(f.imp)):0}))*num(S.set.cashback)/100;
   var h=bannerStip();
-  h+='<div class="hero"><div class="lab">Uscite del mese</div><div class="tot" style="cursor:pointer" onclick="iSpese()">'+esc(fmtInt(tu))+'<small>€</small></div><div class="pills">'+
+  h+='<div class="hero"><div class="lab">Uscite del mese</div><div class="tot" style="cursor:pointer" onclick="iSpese()">'+esc(RIS?MASK:fmtInt(tu))+'<small>€</small></div><div class="pills">'+
    '<span class="pill">'+esc(eur(usc))+' spese + '+esc(eur(fx))+' fisse</span>'+
    (ent>0?'<span class="pill g">entrate '+esc(eur(ent))+'</span><span class="pill '+(ent-tu>=0?'g':'')+'">resta '+esc(eur(ent-tu))+'</span><span class="pill '+(ent-tu>=0?'g':'')+'">risparmi il '+esc(pc((ent-tu)/ent*100))+'</span>':'<span class="pill a">stipendio non ancora registrato</span>')+
    (cb>0?'<span class="pill a">cashback ~'+esc(eur2(cb))+'</span>':'')+'</div>'+
@@ -1350,6 +1390,7 @@ function rpBody(){
   var h=ch+'<div class="'+(r.g<0?'neg':'posv')+'" style="font-size:26px;font-weight:600">'+esc(sg(r.g))+(r.pct!=null?' <span style="font-size:16px">('+esc((r.pct<0?'−':'+')+pc(Math.abs(r.pct)))+')</span>':'')+'</div>'+
    '<div class="mu" style="margin-bottom:6px">dal '+esc(dt(r.da))+(r.da>(rpInizio(rpSel)||'')&&rpSel!=='tutto'?' (prima non ci sono dati)':'')+'</div>'+
    irowS('Patrimonio allora',eur2(r.v0))+irowS('Patrimonio oggi',eur2(r.v1))+irowS('Soldi entrati meno usciti',sg(r.F),'stipendio, spese, uscite fisse, posizioni aggiunte o tolte')+irowS('Rendimento',sg(r.g),'interessi, prezzi, rivalutazioni');
+  h+=rifHtml(r);
   return h+'<div class="note" style="margin:6px 0 0">Il rendimento è la variazione del patrimonio senza i soldi che hai messo o tolto. La percentuale tiene conto di quando sono entrati (metodo Dietz).</div>';
 }
 function rendCard(){
@@ -1436,6 +1477,90 @@ function saveXray(){
   X.emMesi=g('xEm',6);X.maxCosti=g('xCo',0.5);X.maxCrisi=g('xCr',25);X.infl=g('xIn',2);
   xray().forEach(function(r){var e=document.getElementById('xo_'+r.id);if(e){if(e.checked)delete X.off[r.id];else X.off[r.id]=1}});
   save();closeForm();render();
+}
+
+/* ===== modalita' riservata: nasconde gli importi ===== */
+var RIS=false;try{RIS=localStorage.getItem('portafoglio_riservato')==='1'}catch(e){}
+var MASK='••••';
+function setRis(v){RIS=v;try{localStorage.setItem('portafoglio_riservato',v?'1':'0')}catch(e){}animGrowth=false;render();var m=document.getElementById('modal');if(m&&!m.hidden)closeForm()}
+function risBtn(){var b=document.getElementById('risBtn');if(!b)return;b.setAttribute('aria-pressed',RIS?'true':'false');b.setAttribute('aria-label',RIS?'Mostra gli importi':'Nascondi gli importi');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(RIS?'<path d="M4 4l16 16"/>':'')+'</svg>'}
+
+/* ===== confronto con un riferimento ===== */
+function botRif(){var o=OFF&&OFF.offerte?OFF.offerte.filter(function(x){return x.id==='bot-12m'})[0]:null;return o&&o.tasso>0?o:null}
+function rifPeriodo(r){
+  // quanto avrebbe reso lo stesso capitale, negli stessi giorni, a un tasso annuo dato
+  var f=function(t){return (Math.pow(1+t/100,r.gg/365)-1)*100},L=[];
+  L.push({n:'Inflazione ('+pc(xs().infl)+' l’anno)',p:f(xs().infl),x:'Se il tuo rendimento è sopra, il potere d’acquisto cresce.'});
+  var b=botRif();if(b)L.push({n:'BOT 12 mesi ('+pc2(b.tasso)+' lordo)',p:f(b.tasso),x:'Tasso dell’ultima asta, dal catalogo aggiornato in automatico.'});
+  return L;
+}
+function rifHtml(r){
+  if(!r||r.pct==null)return '';var sg=function(v){return (v<0?'−':'+')+pc(Math.abs(v))};
+  return '<div style="border-top:1px solid var(--ln);margin-top:10px;padding-top:6px"><div class="mu" style="margin-bottom:2px">Nello stesso periodo</div>'+
+   irowS('Il tuo portafoglio','<span class="'+(r.pct<0?'neg':'posv')+'">'+sg(r.pct)+'</span>')+
+   rifPeriodo(r).map(function(x){var meglio=r.pct>=x.p;return irowS(esc(x.n),sg(x.p)+' <span class="'+(meglio?'posv':'neg')+'" style="font-weight:500">'+(meglio?'✓':'↓')+'</span>',x.x)}).join('')+
+   '<div class="note">Un ETF globale come riferimento arriverà con i prezzi automatici degli ETF.</div></div>';
+}
+
+/* ===== FIRE: quando posso smettere di lavorare ===== */
+var FDEF={risp:'',rend:3,spesa:'',prel:4,eta:''};
+function fireSet(){var f=S.set.fire||{};Object.keys(FDEF).forEach(function(k){if(f[k]==null)f[k]=FDEF[k]});S.set.fire=f;return f}
+function fireAuto(){var rs=risparmioMedio(),ent=0,n=0,t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1;
+  for(var i=1;i<=12&&n<3;i++){var x=risparmioMese(pacKey(y,m-i));if(x){ent+=x.ent-x.usc;n++}}
+  if(!n){var c=risparmioMese(ym(t));if(c){ent=c.ent-c.usc;n=1}}
+  return {risp:n?Math.max(0,ent/n):0,spesa:spesaMensile()*12,rs:rs}}
+function fireCalc(f){
+  var a=fireAuto(),P0=totCap(),risp=f.risp===''?a.risp:num(f.risp),spesa=f.spesa===''?a.spesa:num(f.spesa),r=num(f.rend)/100,prel=num(f.prel)/100||0.04;
+  var target=spesa/prel,i=Math.pow(1+r,1/12)-1,v=P0,mesi=0;
+  while(v<target&&mesi<12*80){v=v*(1+i)+risp;mesi++}
+  return {P0:P0,risp:risp,spesa:spesa,target:target,mesi:v>=target?mesi:null,ok:P0>=target,rendita:P0*prel}
+}
+function fireRes(){
+  var f=fireSet(),c=fireCalc(f),eta=num(f.eta),h='';
+  if(!(c.spesa>0))return '<div class="mu">Inserisci quanto spenderesti in un anno.</div>';
+  var prog=Math.min(100,c.P0/c.target*100);
+  h+='<div class="row"><span class="mu">Obiettivo (spesa ÷ '+pc(num(f.prel)||4)+')</span><b>'+eur(c.target)+'</b></div><div class="bar"><i style="width:'+prog.toFixed(1)+'%"></i></div><div class="mu" style="margin-top:-4px">Sei al '+pc(prog)+' · oggi il patrimonio darebbe circa '+eur(c.rendita/12)+' al mese</div>';
+  if(c.ok)h+='<div class="card alert ok" style="margin:12px 0 0"><b>Obiettivo già raggiunto</b>Con queste ipotesi il patrimonio copre la spesa annua.</div>';
+  else if(c.mesi==null)h+='<div class="card alert er" style="margin:12px 0 0"><b>Oltre 80 anni</b>Con questo risparmio e questo rendimento l’obiettivo non si raggiunge: prova ad alzare il risparmio mensile.</div>';
+  else{var anni=Math.floor(c.mesi/12),mm=c.mesi%12,d=new Date();d.setMonth(d.getMonth()+c.mesi);
+    h+='<div class="card alert in" style="margin:12px 0 0"><b>Tra '+anni+(anni===1?' anno':' anni')+(mm?' e '+mm+(mm===1?' mese':' mesi'):'')+'</b>Verso '+esc(d.toLocaleDateString('it-IT',{month:'long',year:'numeric'}))+(eta>0?', a circa '+Math.floor(eta+c.mesi/12)+' anni':'')+', risparmiando '+esc(eur(c.risp))+' al mese.</div>'}
+  return h+'<div class="note">Rendimento reale = al netto di inflazione e tasse. La regola del '+pc(num(f.prel)||4)+' è una stima storica, non una garanzia: non è una consulenza.</div>';
+}
+function fireUpd(){var f=fireSet();['risp','rend','spesa','prel','eta'].forEach(function(k){var e=document.getElementById('fi_'+k);if(e)f[k]=e.value.trim()===''?(k==='risp'||k==='spesa'||k==='eta'?'':FDEF[k]):num(e.value)});var e=document.getElementById('fiRes');if(e)e.innerHTML=fireRes()}
+function openFire(){
+  var f=fireSet(),a=fireAuto(),inp=function(k,l,ph){return '<div><label>'+l+'</label><input inputmode="decimal" id="fi_'+k+'" value="'+esc(f[k])+'" placeholder="'+esc(ph)+'" oninput="fireUpd()"></div>'};
+  sheetOpen('Quando posso smettere di lavorare?','<div class="mu">Calcolo FIRE: quanto serve perché il patrimonio paghi le tue spese, e quando ci arrivi. Lascia vuoto per usare i tuoi dati.</div>'+
+   '<div class="two">'+inp('risp','Risparmio al mese (€)',RIS?'auto':'auto: '+fmtInt(a.risp))+inp('spesa','Spesa all’anno (€)',RIS?'auto':'auto: '+fmtInt(a.spesa))+'</div>'+
+   '<div class="two">'+inp('rend','Rendimento reale (%)','3')+inp('prel','Prelievo annuo (%)','4')+'</div>'+
+   '<div class="two">'+inp('eta','La tua età (facoltativa)','')+'<div></div></div>'+
+   '<div id="fiRes" style="margin-top:14px">'+fireRes()+'</div>'+btns('save();closeForm();render()','Salva'));
+}
+
+/* ===== export nel formato di Ghostfolio ===== */
+function gfId(){try{return crypto.randomUUID()}catch(e){return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16)})}}
+function gfSym(p){return ('PF-'+String(p.nome).normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toUpperCase()).slice(0,40)}
+function ghostfolioExport(){
+  var acc={},A=[],AP=[],now=new Date().toISOString(),seen={};
+  var AC={buono:['FIXED_INCOME','BOND'],obbl:['FIXED_INCOME','BOND'],etf:['EQUITY','ETF'],azioni:['EQUITY','STOCK'],cripto:['LIQUIDITY','CRYPTOCURRENCY'],staking:['LIQUIDITY','CRYPTOCURRENCY']};
+  S.pos.forEach(function(p){
+    if(!acc[p.piatt])acc[p.piatt]={id:gfId(),name:p.piatt,currency:'EUR',balance:0,isExcluded:false,comment:'Da Il mio portafoglio'};
+    var a=acc[p.piatt],cap=num(p.cap);
+    if(p.tipo==='conto'||p.tipo==='fermi'){a.balance=r2(a.balance+cap);return}
+    if(!(cap>0))return;
+    var q=num(p.qty)>0&&p.cg,d=(p.agg||today())+'T00:00:00.000Z',act={accountId:a.id,comment:p.nome,currency:'EUR',date:d,fee:0,type:'BUY'};
+    if(q&&(p.tipo==='cripto'||p.tipo==='staking')){act.dataSource='COINGECKO';act.symbol=p.cg;act.quantity=num(p.qty);act.unitPrice=r2(cap/num(p.qty))}
+    else if(q&&isTit(p)){act.dataSource='YAHOO';act.symbol=String(p.cg).toUpperCase();act.quantity=num(p.qty);act.unitPrice=r2(cap/num(p.qty))}
+    else{var s=gfSym(p);while(seen[s])s+='-2';seen[s]=1;act.dataSource='MANUAL';act.symbol=s;act.quantity=1;act.unitPrice=cap;
+      var c=AC[p.tipo]||['LIQUIDITY','CASH'];AP.push({currency:'EUR',dataSource:'MANUAL',symbol:s,name:p.nome,assetClass:c[0],assetSubClass:c[1],comment:p.piatt+(p.scad?' · scade il '+p.scad:'')})}
+    A.push(act);
+  });
+  return {meta:{date:now,version:'dev'},accounts:Object.keys(acc).map(function(k){return acc[k]}),assetProfiles:AP,activities:A,user:{settings:{currency:'EUR'}}};
+}
+function doGhostfolio(){
+  var t=JSON.stringify(ghostfolioExport(),null,2),b=new Blob([t],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download='ghostfolio-export-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},500);
+  var m=document.getElementById('bkMsg');if(m)m.textContent='File per Ghostfolio scaricato: fotografia di oggi, una voce per posizione.';
 }
 
 /* ===== riepilogo per Claude ===== */

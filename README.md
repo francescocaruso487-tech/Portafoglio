@@ -14,3 +14,6 @@ Strumento di calcolo personale, non è consulenza finanziaria.
 - `promemoria.yml`: spese ogni sera alle 21:17, stipendio il 10 alle 9:41.
 - Serve il secret `PUSH_CONFIG`, generato dall'app (Dati → Notifiche). Test: `node automazione/test.js`.
 - `prezzi.yml`: lettore di prezzi per ETF e azioni, oggi spento (Yahoo rifiuta i server di GitHub); si avvia solo a mano. Le cripto si aggiornano dall'app con CoinGecko.
+- `test-app.yml`: a ogni modifica dell'app la prova in Chrome come su un telefono (412x915): avvio senza dati, posizioni, X-ray, modalità riservata, spese, FIRE, export Ghostfolio, tema oro, offline. Gli screenshot restano 30 giorni tra gli artifact del workflow. In locale: `node tests/app.test.js`.
+
+Crediti: la rifinitura del tema oro (v3.12) segue il metodo [unslop](https://github.com/heydamir/unslop) di Damir Sokolovsky, CC BY 4.0.
