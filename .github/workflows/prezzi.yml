@@ -1,12 +1,6 @@
 name: Prezzi ETF e azioni
 on:
-  schedule:
-    - cron: '7 9-21/2 * * 1-5'
-      timezone: 'Europe/Rome'
-    - cron: '37 22 * * 1-5'
-      timezone: 'Europe/Rome'
-  issues:
-    types: [opened]
+  # spento il 05/12/2026: Yahoo rifiuta i server di GitHub. Si avvia solo a mano.
   workflow_dispatch:
     inputs:
       titoli:
