@@ -71,9 +71,9 @@ function server() {
   });
 
   await passo('X-ray e rendimento per periodo', async () => {
-    assert.match(await pg.textContent('.hero'), /X-ray \d+\/\d+/);
+    assert.match(await pg.textContent('.hero'), /Controllo \d+\/\d+/);
     assert.match(await pg.textContent('#main'), /Rendimento per periodo/);
-    await pg.click('.hero >> text=X-ray'); await pg.waitForSelector('#xEm');
+    await pg.click('.hero >> text=Controllo'); await pg.waitForSelector('#xEm');
     assert.match(await pg.textContent('#modal'), /Concentrazione su una piattaforma/);
     await scatta('03-xray');
     await pg.click('#modal >> text=Salva soglie');
@@ -105,7 +105,7 @@ function server() {
     await pg.reload(); await pg.waitForSelector('#main .hero');
     const t = await pg.textContent('#main');
     assert.match(t, /Da fare oggi/); assert.match(t, /Aggiorna Buono 4 anni/);
-    assert.ok(t.indexOf('Da fare oggi') < t.indexOf('Patrimonio censito'), 'la scheda sta in cima');
+    assert.ok(t.indexOf('Da fare oggi') < t.indexOf('Il tuo patrimonio'), 'la scheda sta in cima');
     await scatta('05b-da-fare-oggi');
     await pg.click('.oggi .og:has-text("Aggiorna Buono 4 anni") button');
     await pg.fill('#q_cap', '5050'); await pg.click('#modal >> text=Salva'); await pg.waitForTimeout(200);
@@ -146,7 +146,7 @@ function server() {
     await pg.reload(); await pg.waitForTimeout(800);
     await ctx.setOffline(true);
     await pg.reload(); await pg.waitForSelector('#main .hero');
-    assert.match(await pg.textContent('.hero'), /Patrimonio censito/);
+    assert.match(await pg.textContent('.hero'), /Il tuo patrimonio/);
     await ctx.setOffline(false);
   });
 

@@ -211,7 +211,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 var KEY='portafoglio_v1';
 var APP_VERSION='3.13',APP_DATE='6 dic 2026';
 var CHANGELOG=[
- ['3.13','Nuovo: scheda "Da fare oggi" in cima al Quadro (stipendio, spese, abitudini, scadenze vicine, saldi da aggiornare); dopo ogni spesa, saldo o stipendio un messaggio dice cosa \u00e8 cambiato; le pillole che si possono toccare hanno una freccia'],
+ ['3.13','Nuovo: scheda "Da fare oggi" in cima al Quadro (stipendio, spese, abitudini, scadenze vicine, saldi da aggiornare); dopo ogni spesa, saldo o stipendio un messaggio dice cosa \u00e8 cambiato; le pillole che si possono toccare hanno una freccia; testi pi\u00f9 chiari (es. Il tuo patrimonio, Controllo del portafoglio, E se i mercati crollano?)'],
  ['3.12','Nuovo: modalit\u00e0 riservata (occhio in alto, nasconde gli importi); calcolatore FIRE "Quando posso smettere di lavorare?" in Consigli; rendimento confrontato con inflazione e BOT 12 mesi; export per Ghostfolio in Dati. Tema vetro scuro e oro rifinito (meno bagliori e sfumature) con il metodo unslop di Damir Sokolovsky'],
  ['3.11.1','Prezzi automatici solo per le cripto: ETF e azioni restano da aggiornare a mano'],
  ['3.11','Nuovo, ispirato a Ghostfolio: X-ray del portafoglio con controlli automatici e soglie (concentrazione, garanzia depositi, crisi, fondo di emergenza, costi, inflazione, dati); rendimento per periodo (mese, anno, 12 mesi, tutto) senza contare stipendio e spese; tasso di risparmio'],
@@ -383,8 +383,8 @@ function vQuadro0(){
   var wr=tot?sum(P,function(p){return num(p.cap)*tEff(p)})/tot:0;
   var y1=sum(P,function(p){return valueAt(p,1).netto}),y20=sum(P,function(p){return valueAt(p,20).netto});
   var d1=y1-tot,xsc=xScore();
-  var h='<div class="hero"><div class="lab">Patrimonio censito</div><div class="tot" style="cursor:pointer" onclick="iTot()">'+esc(RIS?MASK:new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}).format(Math.round(tot)))+'<small>\u20ac</small></div>'+
-   '<div class="pills"><span class="pill a" style="cursor:pointer" onclick="iRend()">rendimento medio '+pc(wr)+'</span><span class="pill '+(d1>=0?'g':'')+'" style="cursor:pointer" onclick="i1y()">'+(d1>=0?'+':'')+esc(eur(d1))+' netti in 1 anno</span><span class="pill" style="cursor:pointer" onclick="iPosN()">'+P.length+' posizioni</span>'+(intOggi()>0?'<span class="pill g" style="cursor:pointer" onclick="iDay()">\u2248 +'+esc(eur2(intOggi()))+' al giorno</span>':'')+(intTotale()>0?'<span class="pill g" style="cursor:pointer" onclick="iAcc()">interessi accreditati '+esc(eur2(intTotale()))+'</span>':'')+(xsc.n?'<span class="pill '+(xsc.ok===xsc.n?'g':'a')+'" style="cursor:pointer" onclick="openXray()">X-ray '+xsc.ok+'/'+xsc.n+'</span>':'')+'</div>'+
+  var h='<div class="hero"><div class="lab">Il tuo patrimonio</div><div class="tot" style="cursor:pointer" onclick="iTot()">'+esc(RIS?MASK:new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}).format(Math.round(tot)))+'<small>\u20ac</small></div>'+
+   '<div class="pills"><span class="pill a" style="cursor:pointer" onclick="iRend()">rendono in media il '+pc(wr)+'</span><span class="pill '+(d1>=0?'g':'')+'" style="cursor:pointer" onclick="i1y()">'+(d1>=0?'+':'')+esc(eur(d1))+' in un anno, tasse tolte</span><span class="pill" style="cursor:pointer" onclick="iPosN()">'+P.length+' posizioni</span>'+(intOggi()>0?'<span class="pill g" style="cursor:pointer" onclick="iDay()">\u2248 +'+esc(eur2(intOggi()))+' al giorno</span>':'')+(intTotale()>0?'<span class="pill g" style="cursor:pointer" onclick="iAcc()">interessi accreditati '+esc(eur2(intTotale()))+'</span>':'')+(xsc.n?'<span class="pill '+(xsc.ok===xsc.n?'g':'a')+'" style="cursor:pointer" onclick="openXray()">Controllo '+xsc.ok+'/'+xsc.n+'</span>':'')+'</div>'+
    growth(P)+'<div class="note" style="margin:0 0 12px">Linea piena: valore netto stimato. Tratteggio: quanto hai versato. Sono ipotesi con i tassi che hai impostato, non garanzie.</div></div>';
   h+=rendCard()+histCard();
   var up=P.filter(function(p){return p.scad}).sort(function(a,b){return a.scad<b.scad?-1:1}).slice(0,4);
@@ -393,10 +393,10 @@ function vQuadro0(){
     return '<div class="sc" style="cursor:pointer" onclick="fDett(\''+esc(p.id)+'\')"><span class="dot" style="background:'+col(PCOL,p.piatt,0)+'"></span><div class="t"><b>'+esc(p.nome)+'</b><span class="mu">'+esc(p.piatt)+' \u00b7 '+esc(eur(valueAt(p,yearsTo(p)).netto))+' netti</span></div><span class="d '+cls+'">'+esc(txt)+'</span></div>'}).join('')+'</div>'}
   var m=dmode==='piatt'?[byP,PCOL]:(dmode==='tipo'?[byT,{}]:[byC,CCOL]);
   var chip=function(k,l){return '<button class="chip'+(dmode===k?' on':'')+'" onclick="setD(\''+k+'\')">'+l+'</button>'};
-  h+='<div class="sechead"><h2>Come \u00e8 diviso</h2><div class="chips">'+chip('classe','Classe')+chip('piatt','Piattaforma')+chip('tipo','Prodotto')+'</div></div><div class="card">'+donut(m[0],tot,m[1])+'</div>';
+  h+='<div class="sechead"><h2>Come sono divisi</h2><div class="chips">'+chip('classe','Rischio')+chip('piatt','Piattaforma')+chip('tipo','Prodotto')+'</div></div><div class="card">'+donut(m[0],tot,m[1])+'</div>';
   h+='<div class="sechead"><h2>Le tue piattaforme</h2></div><div class="hs">'+Object.keys(byP).sort(function(a,b){return byP[b]-byP[a]}).map(function(k){var c=col(PCOL,k,0);var r=byP[k]?rt[k]/byP[k]:0;
     return '<div class="pc" style="--c:'+c+'" onclick="iPiatt(\''+esc(k)+'\')"><div class="n">'+esc(k)+'</div><div class="v">'+esc(eur(byP[k]))+'</div><div class="m">'+pc(byP[k]/tot*100)+' del totale<br>'+cnt[k]+(cnt[k]===1?' posizione':' posizioni')+' \u00b7 media '+pc(r)+'</div></div>'}).join('')+'</div>';
-  h+='<div class="sechead"><h2>Per orizzonte</h2></div><div class="card">'+bars(byH,tot)+'</div>';
+  h+='<div class="sechead"><h2>Quando ti servono i soldi</h2></div><div class="card">'+bars(byH,tot)+'</div>';
   return h;
 }
 
@@ -433,7 +433,7 @@ function iTot(){
   var P=S.pos,tot=sum(P,function(p){return num(p.cap)}),bP={},bC={},bH={};
   P.forEach(function(p){var c=num(p.cap),t=TIPI[p.tipo]||TIPI.fermi;bP[p.piatt]=(bP[p.piatt]||0)+c;bC[t.cl]=(bC[t.cl]||0)+c;var k=bucket(p);bH[k]=(bH[k]||0)+c});
   var rows=function(o,tap){return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).map(function(k){return irowS(esc(k),esc(eur(o[k])),pc(tot?o[k]/tot*100:0),tap?"iPiatt('"+esc(k)+"')":'')}).join('')};
-  infoOpen('Patrimonio censito','<div class="mu">Somma di tutte le posizioni ai valori che hai inserito o che l\'app ha aggiornato (prezzi cripto, interessi, piani). Totale: <b>'+esc(eur2(tot))+'</b>.</div>'+isec('Per piattaforma (tocca per i dettagli)')+rows(bP,true)+isec('Per classe')+rows(bC)+isec('Per orizzonte')+rows(bH)+'<div class="note">Non sono i saldi ufficiali delle banche: ogni tanto confrontali con le app vere.</div>')
+  infoOpen('Il tuo patrimonio','<div class="mu">Somma di tutte le posizioni ai valori che hai inserito o che l\'app ha aggiornato (prezzi cripto, interessi, piani). Totale: <b>'+esc(eur2(tot))+'</b>.</div>'+isec('Per piattaforma (tocca per i dettagli)')+rows(bP,true)+isec('Per classe')+rows(bC)+isec('Quando ti servono i soldi')+rows(bH)+'<div class="note">Non sono i saldi ufficiali delle banche: ogni tanto confrontali con le app vere.</div>')
 }
 function iRend(){
   var P=S.pos.filter(function(p){return num(p.cap)>0}),tot=sum(P,function(p){return num(p.cap)});
@@ -593,7 +593,7 @@ function openStress(again){
   if(!STV)STS.forEach(function(s){if(s.id===STID)STV=JSON.parse(JSON.stringify(s.v))});
   var ch='<div class="chips" id="stChips" style="flex-wrap:wrap;margin:8px 0">'+STS.map(function(s){return '<button class="chip'+(s.id===STID?' on':'')+'" onclick="stSel(\''+s.id+'\')">'+esc(s.n)+'</button>'}).join('')+'</div>';
   var sl=STG.map(function(k,i){return '<label style="display:block;margin:6px 0"><span style="display:flex;justify-content:space-between"><span>'+esc(k)+'</span><b id="stv_'+i+'">'+(STV[k]>0?'+':'')+STV[k]+'%</b></span><input type="range" min="-90" max="30" step="5" value="'+STV[k]+'" aria-label="Variazione '+esc(k)+'" oninput="stSet(\''+k+'\',this.value)"></label>'}).join('');
-  sheetOpen('Stress test','<div class="mu">Cosa succede al tuo patrimonio se i mercati cadono di colpo. Scegli uno scenario o regola le variazioni a mano.</div>'+ch+sl+'<div id="stRes">'+stRes()+'</div><div class="note">È una simulazione con ipotesi tue, non una previsione. I titoli di Stato tenuti fino a scadenza non perdono davvero capitale: qui sono trattati come stabili.</div>')}
+  sheetOpen('E se i mercati crollano?','<div class="mu">Cosa succede al tuo patrimonio se i mercati cadono di colpo. Scegli uno scenario o regola le variazioni a mano.</div>'+ch+sl+'<div id="stRes">'+stRes()+'</div><div class="note">È una simulazione con ipotesi tue, non una previsione. I titoli di Stato tenuti fino a scadenza non perdono davvero capitale: qui sono trattati come stabili.</div>')}
 var WI={a:'',b:'',x:1000};
 function wiName(p){return esc(p.nome)+' · '+esc(p.piatt)+' · '+eur(num(p.cap))}
 function wiRes(){
@@ -623,8 +623,8 @@ function openWhatIf(){
    '<div id="wiRes">'+wiRes()+'</div><div class="note">Stima con i tassi che hai inserito, al netto delle tasse. Non tiene conto di vincoli, penali o costi.</div>')}
 function vCons(){
   var dmc='<div class="card"><h2>Dove li metto?</h2><div class="mu">Hai ricevuto dei soldi o vuoi spostarli? Scegli importo, durata e rischio: ti mostro le offerte che rendono di pi\u00f9 al netto di tasse e bollo, anche di altre banche.</div><p><button class="pri" onclick="openDM()">Apri</button></p></div>';
-  var stc='<div class="card"><h2>Stress test</h2><div class="mu">E se le borse crollano o le cripto perdono il 70%? Vedi quanto perde il tuo patrimonio e dove fa pi\u00f9 male.</div><p><button class="pri" onclick="openStress()">Apri</button></p></div>';
-  var fic='<div class="card"><h2>Quando posso smettere di lavorare?</h2><div class="mu">Calcolo FIRE: quanto patrimonio serve perch\u00e9 le tue spese si paghino da sole, e quando ci arrivi con il risparmio di oggi.</div><p><button class="pri" onclick="openFire()">Apri</button></p></div>';
+  var stc='<div class="card"><h2>E se i mercati crollano?</h2><div class="mu">E se le borse crollano o le cripto perdono il 70%? Vedi quanto perde il tuo patrimonio e dove fa pi\u00f9 male.</div><p><button class="pri" onclick="openStress()">Apri</button></p></div>';
+  var fic='<div class="card"><h2>Quando posso smettere di lavorare?</h2><div class="mu">Calcolo: quanto patrimonio serve perch\u00e9 le tue spese si paghino da sole, e quando ci arrivi con il risparmio di oggi. È il metodo FIRE: vivere delle rendite del patrimonio.</div><p><button class="pri" onclick="openFire()">Apri</button></p></div>';
   var wic='<div class="card"><h2>E se sposto dei soldi?</h2><div class="mu">Prova uno spostamento tra due posizioni e guarda come cambiano interessi, ripartizione e peso delle piattaforme.</div><p><button class="pri" onclick="openWhatIf()">Apri</button></p></div>';
   var h=xCard()+avvisiCard()+dmc+(S.pos.length?fic+stc+(S.pos.length>1?wic:''):'')+ctlCard()+offAlerts().map(function(a){return '<div class="card alert" style="cursor:pointer" onclick="openDM()"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per vedere le alternative</div></div>'}).join('')+consigli().map(function(a,i){return '<div class="card alert '+a.c+'" style="cursor:pointer" onclick="iCons('+i+')"><b>'+esc(a.t)+'</b>'+esc(a.x)+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli</div></div>'}).join('');
   if(!S.pos.length)return dmc+ctlCard()+'<div class="card empty">Aggiungi prima qualche posizione.</div>';
@@ -661,7 +661,7 @@ function offScheda(o){
    (v?'<div class="mu" style="margin-top:4px">'+esc(v.charAt(0).toUpperCase()+v.slice(1))+'</div>':'')+
    (/^https?:/.test(o.fonte)?'<div style="margin-top:6px"><a href="'+esc(o.fonte)+'" target="_blank" rel="noopener" style="color:var(--ac)">Fonte e dettagli</a></div>':'')+'</div>';
 }
-function fSopra(){var L=offSopra();sheetOpen('Sopra i miei tassi',(L.length?L.map(offScheda).join(''):'<div class="mu">Nessuna offerta in questo momento.</div>')+'<p><button class="pri" onclick="closeForm()">Chiudi</button></p>')}
+function fSopra(){var L=offSopra();sheetOpen('Offerte migliori delle tue',(L.length?L.map(offScheda).join(''):'<div class="mu">Nessuna offerta in questo momento.</div>')+'<p><button class="pri" onclick="closeForm()">Chiudi</button></p>')}
 function fOfferta(id){
   var o=OFF&&OFF.offerte?OFF.offerte.filter(function(x){return x.id===id})[0]:null;
   sheetOpen('Offerta',(o?offScheda(o):'<div class="mu">Questa offerta non è più nel catalogo (scaduta o ritirata).</div>')+'<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="fSopra()">Tutte quelle sopra i miei tassi</button><button class="sec" onclick="closeForm()">Chiudi</button></p>');
@@ -851,7 +851,7 @@ function tema(){var m=document.querySelector('meta[name=theme-color]');if(!m)ret
 function vDati(){
   var t=S.set.target||{};
   var ios=document.documentElement.classList.contains('ios');
-  return '<div class="card"><h2>Aspetto</h2><div class="mu">Lo stile iOS segue il tema chiaro o scuro del telefono.</div><p><button class="'+(ios?'pri':'sec')+'" onclick="setTema(\'ios\')">Stile iOS</button> <button class="'+(ios?'sec':'pri')+'" onclick="setTema(\'oro\')">Vetro scuro e oro</button></p></div><div class="card"><h2>Obiettivi di allocazione (%)</h2><div class="mu">Facoltativo: serve per il ribilanciamento.</div><div class="two">'+
+  return '<div class="card"><h2>Aspetto</h2><div class="mu">Lo stile iOS segue il tema chiaro o scuro del telefono.</div><p><button class="'+(ios?'pri':'sec')+'" onclick="setTema(\'ios\')">Stile iOS</button> <button class="'+(ios?'sec':'pri')+'" onclick="setTema(\'oro\')">Vetro scuro e oro</button></p></div><div class="card"><h2>Come vorresti dividere i soldi (%)</h2><div class="mu">Facoltativo: serve per il ribilanciamento.</div><div class="two">'+
    CLASSI.map(function(c,i){return '<div><label>'+esc(c)+'</label><input inputmode="decimal" id="tg'+i+'" value="'+esc(t[c]==null?'':t[c])+'"></div>'}).join('')+'</div>'+
    '<div class="two"><div><label>Soglia max per piattaforma (%)</label><input inputmode="decimal" id="sPi" value="'+esc(S.set.maxPiatt)+'"></div><div><label>Soglia max cripto (%)</label><input inputmode="decimal" id="sCr" value="'+esc(S.set.maxCripto)+'"></div></div>'+
    '<label>Segnala soldi fermi solo sopra (€)</label><input inputmode="decimal" id="sId" value="'+esc(S.set.minIdle)+'">'+'<label>Cashback sulla carta Trade Republic (%)</label><input inputmode="decimal" id="sCb" value="'+esc(S.set.cashback)+'">'+
@@ -1110,7 +1110,7 @@ function vSpese(){
   else h+=S.fisse.map(function(f){return '<div class="sc" style="cursor:pointer" onclick="fFissa(\''+esc(f.id)+'\')"><div class="t"><b>'+esc(f.nome)+'</b><span class="mu">'+esc(f.cat)+(f.giorno?' · il '+esc(f.giorno)+' del mese':'')+' · '+esc(f.piatt)+(f.freq==='anno'?' · annuale':'')+'</span></div><b>'+esc(eur2(num(f.imp)))+'</b></div>'}).join('')+'<div class="row" style="padding:10px 0 6px"><span class="mu">Totale al mese</span><b>'+eur2(fx)+'</b></div>';
   h+='</div>';
   var st=S.mov.filter(function(m){return m.t==='in'&&m.cat==='Stipendio'}).slice(-3).reverse();
-  if(st.length){h+='<div class="sechead"><h2>Giro dello stipendio</h2></div><div class="card">'+st.map(function(m){return '<div class="logr"><span><b>'+esc(dsh(m.d))+'</b> · '+esc(m.nota||'')+'</span><b class="posv">+'+esc(eur2(num(m.imp)))+'</b></div>'}).join('')+'</div>'}
+  if(st.length){h+='<div class="sechead"><h2>Ultimi stipendi</h2></div><div class="card">'+st.map(function(m){return '<div class="logr"><span><b>'+esc(dsh(m.d))+'</b> · '+esc(m.nota||'')+'</span><b class="posv">+'+esc(eur2(num(m.imp)))+'</b></div>'}).join('')+'</div>'}
   var L=S.mov.slice().sort(function(a,b){return a.d<b.d?1:(a.d>b.d?-1:0)}).slice(0,20);
   h+='<div class="sechead"><h2>Ultimi movimenti</h2></div><div class="card">'+(L.length?L.map(function(m){
     return '<div class="logr" style="cursor:pointer" onclick="iMov(\''+esc(m.id)+'\')"><span><b>'+esc(m.nota||m.cat)+'</b><br><span class="mu">'+esc(dsh(m.d))+' · '+esc(m.cat)+'</span></span><span>'+(m.t==='in'?'<b class="posv">+'+esc(eur2(num(m.imp)))+'</b>':'<b>−'+esc(eur2(num(m.imp)))+'</b> <button class="mini" style="margin:0 0 0 6px;padding:2px 9px" aria-label="Elimina" onclick="event.stopPropagation();delMov(\''+esc(m.id)+'\')">×</button>')+'</span></div>'}).join(''):'<div class="mu">Nessun movimento registrato.</div>')+
@@ -1366,13 +1366,13 @@ function fDett(id){
   }
   var net=cap*(tEff(p)-num(p.costi))/100*(1-num(p.tassa)/100)/12;
   h+='<div class="card"><h2>Cos\'\u00e8 e come lo calcolo</h2><div class="mu">'+esc(INFO_TIPO[p.tipo]||'')+'</div>'+(num(p.tetto)>0?'<div class="mu" style="margin-top:8px">Tasso a livelli: '+esc(pc(num(p.tasso)))+' fino a '+esc(eur(num(p.tetto)))+', poi '+esc(pc(num(p.tassoOltre)))+'.</div>':'')+(num(p.qty)>0&&p.cg?'<div class="mu" style="margin-top:8px">Valore = '+esc(String(num(p.qty)))+(isTit(p)?' quote':' monete')+' \u00d7 prezzo del giorno'+(p.px?' ('+esc(eur2(p.px))+').':'.')+(isTit(p)&&pzInfo(p)?' '+esc(pzInfo(p).nome)+' \u00b7 '+esc(pzInfo(p).borsa)+' \u00b7 '+esc(new Date(pzInfo(p).quando).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+(pzInfo(p).vecchio?' (ultimo prezzo disponibile)':''):'')+'</div>':'')+'</div>';
-  h+=(num(p.intTot)>0?'<div class="card"><h2>Interessi accreditati dall\'app</h2>'+r('Totale da quando li segna',eur2(num(p.intTot)))+(accrues(p)&&ACC.indexOf(p.tipo)>=0?r('Oggi circa',eur2(num(p.cap)*tEff(p)/100/365*(p.tipo==='staking'?1:1-num(p.tassa)/100))):'')+'</div>':'')+'<div class="card"><h2>Rendimento ipotizzato</h2>'+r('Tasso lordo annuo',pc(num(p.tasso)))+(num(p.costi)?r('Costi annui',pc(num(p.costi))):'')+r('Tasse sul guadagno',pc(num(p.tassa)))+r('Crescita netta stimata al mese',eur2(net))+
+  h+=(num(p.intTot)>0?'<div class="card"><h2>Interessi accreditati dall\'app</h2>'+r('Totale da quando li segna',eur2(num(p.intTot)))+(accrues(p)&&ACC.indexOf(p.tipo)>=0?r('Oggi circa',eur2(num(p.cap)*tEff(p)/100/365*(p.tipo==='staking'?1:1-num(p.tassa)/100))):'')+'</div>':'')+'<div class="card"><h2>Rendimento che hai impostato</h2>'+r('Tasso lordo annuo',pc(num(p.tasso)))+(num(p.costi)?r('Costi annui',pc(num(p.costi))):'')+r('Tasse sul guadagno',pc(num(p.tassa)))+r('Crescita netta stimata al mese',eur2(net))+
     '<div class="note">'+(p.bloccato?'Vincolato fino alla scadenza. ':'')+(p.variabile?'Tasso variabile: può cambiare. ':'')+'Sono ipotesi tue, non garanzie.</div></div>';
   var T=yearsTo(p);
   if(p.scad){var v=valueAt(p,T);h+='<div class="card"><h2>A scadenza</h2>'+r('Scadenza',esc(dt(p.scad)))+r('Netto stimato',eur2(v.netto))+r('Guadagno netto stimato',eur2(v.netto-v.inv))+'</div>'}
   else{
     var rows=[1,5,10,20].filter(function(y){return T==null||y<=T}).map(function(y){var v=valueAt(p,y);return r('Tra '+y+(y===1?' anno':' anni'),eur2(v.netto)+' <span class="mu">(versati '+esc(eur2(v.inv))+')</span>')}).join('');
-    if(rows)h+='<div class="card"><h2>Previsione netta</h2>'+rows+'</div>';
+    if(rows)h+='<div class="card"><h2>Quanto avrai, tasse tolte</h2>'+rows+'</div>';
   }
   sheetOpen(esc(p.nome),h+'<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="openForm(\''+esc(p.id)+'\')">Modifica</button><button class="sec" onclick="closeForm()">Chiudi</button></p>');
 }
@@ -1510,7 +1510,7 @@ function xray(){
 function xScore(){var R=xray().filter(function(r){return !r.off&&r.ok!=null});return {ok:R.filter(function(r){return r.ok}).length,n:R.length}}
 function xCard(){
   var s=xScore();if(!s.n)return '';var ko=s.n-s.ok;
-  return '<div class="card alert '+(ko?'':'ok')+'" style="cursor:pointer" onclick="openXray()"><b>X-ray: '+s.ok+' controlli su '+s.n+' superati</b>'+(ko?(ko===1?'1 punto da guardare':ko+' punti da guardare')+' tra rischio, liquidità, costi e dati.':'Nessun punto critico con le soglie che hai scelto.')+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli e le soglie</div></div>';
+  return '<div class="card alert '+(ko?'':'ok')+'" style="cursor:pointer" onclick="openXray()"><b>Controllo del portafoglio: '+s.ok+' su '+s.n+' superati</b>'+(ko?(ko===1?'1 punto da guardare':ko+' punti da guardare')+' tra rischio, liquidità, costi e dati.':'Nessun punto critico con le soglie che hai scelto.')+'<div class="mu" style="font-size:12px;margin-top:6px">Tocca per i dettagli e le soglie</div></div>';
 }
 function openXray(){
   var R=xray(),X=xs(),sez=[];R.forEach(function(r){if(sez.indexOf(r.sez)<0)sez.push(r.sez)});
@@ -1520,7 +1520,7 @@ function openXray(){
   var inp=function(id,l,v){return '<div><label>'+l+'</label><input inputmode="decimal" id="'+id+'" value="'+esc(v)+'"></div>'};
   h+=isec('Soglie')+'<div class="two">'+inp('xEm','Fondo emergenza (mesi)',X.emMesi)+inp('xCo','Costi massimi (%)',X.maxCosti)+'</div><div class="two">'+inp('xCr','Perdita max in crisi (%)',X.maxCrisi)+inp('xIn','Inflazione (%)',X.infl)+'</div>'+
    '<div class="note">Piattaforma, cripto e soldi fermi usano le soglie in Dati.</div>'+isec('Controlli attivi')+R.map(function(r){return '<div class="chk"><input type="checkbox" id="xo_'+r.id+'"'+(r.off?'':' checked')+'><span>'+esc(r.t)+'</span></div>'}).join('');
-  sheetOpen('X-ray del portafoglio','<div class="mu">Controlli automatici ispirati agli strumenti professionali. Sono indicazioni con le tue soglie, non consigli di investimento.</div>'+h+btns('saveXray()','Salva soglie'));
+  sheetOpen('Controllo del portafoglio','<div class="mu">Controlli automatici ispirati agli strumenti professionali. Sono indicazioni con le tue soglie, non consigli di investimento.</div>'+h+btns('saveXray()','Salva soglie'));
 }
 function saveXray(){
   var X=xs(),g=function(id,d){var e=document.getElementById(id);var v=e?num(e.value):d;return v>0?v:d};
@@ -1580,7 +1580,7 @@ function fireRes(){
 function fireUpd(){var f=fireSet();['risp','rend','spesa','prel','eta'].forEach(function(k){var e=document.getElementById('fi_'+k);if(e)f[k]=e.value.trim()===''?(k==='risp'||k==='spesa'||k==='eta'?'':FDEF[k]):num(e.value)});var e=document.getElementById('fiRes');if(e)e.innerHTML=fireRes()}
 function openFire(){
   var f=fireSet(),a=fireAuto(),inp=function(k,l,ph){return '<div><label>'+l+'</label><input inputmode="decimal" id="fi_'+k+'" value="'+esc(f[k])+'" placeholder="'+esc(ph)+'" oninput="fireUpd()"></div>'};
-  sheetOpen('Quando posso smettere di lavorare?','<div class="mu">Calcolo FIRE: quanto serve perché il patrimonio paghi le tue spese, e quando ci arrivi. Lascia vuoto per usare i tuoi dati.</div>'+
+  sheetOpen('Quando posso smettere di lavorare?','<div class="mu">Calcolo: quanto serve perché il patrimonio paghi le tue spese, e quando ci arrivi. Lascia vuoto per usare i tuoi dati.</div>'+
    '<div class="two">'+inp('risp','Risparmio al mese (€)',RIS?'auto':'auto: '+fmtInt(a.risp))+inp('spesa','Spesa all’anno (€)',RIS?'auto':'auto: '+fmtInt(a.spesa))+'</div>'+
    '<div class="two">'+inp('rend','Rendimento reale (%)','3')+inp('prel','Prelievo annuo (%)','4')+'</div>'+
    '<div class="two">'+inp('eta','La tua età (facoltativa)','')+'<div></div></div>'+
