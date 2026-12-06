@@ -34,6 +34,14 @@ main{padding:8px 14px 24px;max-width:720px;margin:0 auto}
 .pills{display:flex;gap:8px;flex-wrap:wrap}
 .pill{font-size:12.5px;border-radius:20px;padding:4px 11px;background:#ffffff10;color:var(--tx)}
 .pill.g{background:#43c6a622;color:var(--ok)}
+.pill[onclick]::after{content:'\203A';margin-left:6px;opacity:.55;font-weight:600}
+.oggi .og{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff10}
+.oggi .og:last-child{border-bottom:0}
+.oggi .og .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.oggi .og .t .mu{font-size:12.5px}
+.oggi .ob{display:flex;gap:6px;flex-shrink:0}
+.oggi .ob .mini{margin:0}
+.card.oggi.ok{display:flex;flex-direction:column;gap:2px}
 .pill.a{background:#d4a84f26;color:var(--ac2)}
 .gsvg{display:block;width:100%;height:auto;margin:6px -2px 0}
 .gline{stroke-dasharray:1000;stroke-dashoffset:1000;animation:draw 1.6s .15s ease-out forwards}
@@ -201,8 +209,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <script>
 /* ===== dati e calcoli ===== */
 var KEY='portafoglio_v1';
-var APP_VERSION='3.12',APP_DATE='5 dic 2026';
+var APP_VERSION='3.13',APP_DATE='6 dic 2026';
 var CHANGELOG=[
+ ['3.13','Nuovo: scheda "Da fare oggi" in cima al Quadro (stipendio, spese, abitudini, scadenze vicine, saldi da aggiornare); dopo ogni spesa, saldo o stipendio un messaggio dice cosa \u00e8 cambiato; le pillole che si possono toccare hanno una freccia'],
  ['3.12','Nuovo: modalit\u00e0 riservata (occhio in alto, nasconde gli importi); calcolatore FIRE "Quando posso smettere di lavorare?" in Consigli; rendimento confrontato con inflazione e BOT 12 mesi; export per Ghostfolio in Dati. Tema vetro scuro e oro rifinito (meno bagliori e sfumature) con il metodo unslop di Damir Sokolovsky'],
  ['3.11.1','Prezzi automatici solo per le cripto: ETF e azioni restano da aggiornare a mano'],
  ['3.11','Nuovo, ispirato a Ghostfolio: X-ray del portafoglio con controlli automatici e soglie (concentrazione, garanzia depositi, crisi, fondo di emergenza, costi, inflazione, dati); rendimento per periodo (mese, anno, 12 mesi, tutto) senza contare stipendio e spese; tasso di risparmio'],
@@ -362,7 +371,7 @@ function bars(map,tot){
 }
 function bucket(p){var T=yearsTo(p);if(T==null)return 'Senza scadenza';if(T<1)return 'Entro 1 anno';if(T<5)return '1–5 anni';return 'Oltre 5 anni'}
 
-function vQuadro(){return bannerStip()+vQuadro0()}
+function vQuadro(){return (S.pos.length?oggiCard():bannerStip())+vQuadro0()}
 function vQuadro0(){
   var P=S.pos;
   if(!P.length)return '<div class="card empty">Ancora nessuna posizione.<br><br><button class="pri" onclick="openForm()">Aggiungi la prima</button></div>';
@@ -990,7 +999,7 @@ function selPos(idn,sel){return '<select id="'+idn+'">'+S.pos.map(function(p){re
 function btns(ok,okTxt){return '<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="'+ok+'">'+okTxt+'</button><button class="sec" onclick="closeForm()">Annulla</button></p>'}
 function fSaldo(id){var p=findP(id);if(!p)return;
   sheetOpen('Aggiorna saldo','<div class="mu">'+esc(p.nome)+' \u00b7 '+esc(p.piatt)+'</div><label>Nuovo capitale (\u20ac)</label><input id="q_cap" inputmode="decimal" value="'+esc(p.cap)+'">'+btns("doSaldo('"+esc(id)+"')",'Salva'))}
-function doSaldo(id){var p=findP(id);var v=num(document.getElementById('q_cap').value);var old=num(p.cap);p.cap=v;if(p.tipo==='conto'||p.tipo==='fermi')flusso(v-old);p.agg=today();logOp('Saldo '+p.nome+': '+eur2(old)+' \u2192 '+eur2(v));save();closeForm();render()}
+function doSaldo(id){var p=findP(id);var v=num(document.getElementById('q_cap').value);var old=num(p.cap);p.cap=v;if(p.tipo==='conto'||p.tipo==='fermi')flusso(v-old);p.agg=today();logOp('Saldo '+p.nome+': '+eur2(old)+' \u2192 '+eur2(v));save();closeForm();render();toast(msgSaldo(p,old))}
 function fSposta(id){
   if(S.pos.length<2){sheetOpen('Sposta soldi','<div class="mu">Servono almeno due posizioni.</div>'+btns('closeForm()','Ok'));return}
   var from=id||S.pos[0].id;var to=(S.pos.filter(function(p){return p.id!==from})[0]||S.pos[0]).id;
@@ -1024,6 +1033,47 @@ function bannerStip(){
   return '<div class="card alert in"><b>È arrivato lo stipendio?</b>Registralo: lasci su Intesa il saldo che vuoi e il resto va su Trade Republic.<p style="margin:10px 0 0"><button class="pri" onclick="fStip()">Registra lo stipendio</button></p></div>';
 }
 function g_(id){return document.getElementById(id).value}
+/* ===== v3.13 Da fare oggi: le azioni del giorno in un solo posto (skill onboarding di marketingskills, MIT) ===== */
+function ricReg(r){return "fSpesa({cat:'"+esc(r.cat)+"',nota:'"+esc(r.nome).replace(/'/g,'')+"',imp:'"+esc(r.imp||'')+"'"+(r.cat==='Carburante'?',carb:true':'')+"})"}
+function oggiLista(){
+  var L=[],t=today(),d=new Date().getDate();
+  if(d>=9&&d<=15&&!stipMese())L.push({t:'È arrivato lo stipendio?',x:'Registralo e il resto va su Trade Republic.',b:[['Registra','fStip()']]});
+  if(!S.mov.some(function(m){return m.d===t&&m.t==='out'})&&!S.nos[t])L.push({t:'Spese di oggi',x:'Non hai ancora registrato niente.',b:[['+ Spesa','fSpesa()'],['Non ho speso','noSpese()']]});
+  (S.ric||[]).forEach(function(r){var u=ultimaSpesa(r.cat),gg=u?dnum(t)-dnum(u):null;
+    if(gg!=null&&gg>=num(r.ogni))L.push({t:r.nome,x:'Ultima '+gg+' giorni fa, di solito ogni '+num(r.ogni)+'.',b:[['Registra',ricReg(r)]]})});
+  S.pos.filter(function(p){if(!p.scad)return false;var g=Math.round((new Date(p.scad).getTime()-Date.now())/864e5);return g>=0&&g<=7})
+   .forEach(function(p){var g=Math.round((new Date(p.scad).getTime()-Date.now())/864e5);
+    L.push({t:p.nome+' scade '+(g===0?'oggi':(g===1?'domani':'tra '+g+' giorni')),x:'Decidi se rinnovare o spostare i soldi.',b:[['Apri',"fDett('"+esc(p.id)+"')"]]})});
+  var old=S.pos.filter(function(p){return p.agg&&(Date.now()-new Date(p.agg).getTime())/864e5>30})
+   .sort(function(a,b){return a.agg<b.agg?-1:1});
+  old.slice(0,3).forEach(function(p){var g=Math.floor((Date.now()-new Date(p.agg).getTime())/864e5);
+    L.push({t:'Aggiorna '+p.nome,x:'Ultimo saldo '+g+' giorni fa. Controllalo nell’app di '+p.piatt+'.',b:[['Aggiorna',"fSaldo('"+esc(p.id)+"')"]]})});
+  if(old.length>3)L.push({t:'Altri '+(old.length-3)+' saldi da aggiornare',x:'Li trovi in Posizioni.',b:[['Vedi',"go('pos')"]]});
+  return L;
+}
+function oggiCard(){
+  var L=oggiLista();
+  if(!L.length)return '<div class="card oggi ok"><b>Oggi è tutto a posto</b><span class="mu">Niente da registrare o aggiornare.</span></div>';
+  return '<div class="sechead"><h2>Da fare oggi</h2><span class="mu">'+L.length+(L.length===1?' cosa':' cose')+'</span></div><div class="card oggi" style="padding:4px 14px">'+L.map(function(i){
+    return '<div class="og"><div class="t"><b>'+esc(i.t)+'</b><span class="mu">'+esc(i.x)+'</span></div><div class="ob">'+i.b.map(function(b){return '<button class="mini" onclick="'+b[1]+'">'+esc(b[0])+'</button>'}).join('')+'</div></div>'}).join('')+'</div>';
+}
+/* ===== v3.13 riscontro dopo ogni azione ===== */
+function speseGiorno(d){return sum(S.mov,function(m){return m.t==='out'&&m.d===d?num(m.imp):0})}
+function mediaGiorno(){var t=dnum(today()),s=0,first=null;S.mov.forEach(function(m){if(m.t!=='out')return;var k=t-dnum(m.d);if(k>=1&&k<=30){s+=num(m.imp);if(first==null||k>first)first=k}});return first?s/first:0}
+function serieSenzaSpese(){var n=0,d=new Date();for(var i=0;i<60;i++){var p=function(x){return (x<10?'0':'')+x},k=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if(!S.nos[k]||S.mov.some(function(m){return m.d===k&&m.t==='out'}))break;n++;d.setDate(d.getDate()-1)}return n}
+function msgSpesa(d){
+  if(RIS)return 'Spesa salvata.';
+  if(d!==today())return 'Spesa salvata. Nel mese hai speso '+eur(sum(S.mov,function(m){return m.t==='out'&&ym(m.d)===ym(today())?num(m.imp):0}))+'.';
+  var o=speseGiorno(d),md=mediaGiorno(),m='Spesa salvata. Oggi hai speso '+eur2(o)+'.';
+  if(md>0){var df=o-md;m+=Math.abs(df)<1?' In linea con la tua media.':(df<0?' '+eur2(-df)+' meno della tua media di '+eur2(md)+' al giorno.':' '+eur2(df)+' più della tua media di '+eur2(md)+' al giorno.')}
+  return m;
+}
+function msgSaldo(p,old){
+  var v=num(p.cap),d=v-old;if(RIS)return 'Saldo aggiornato.';
+  if(!d)return 'Saldo confermato: nessun cambiamento.';
+  return 'Saldo aggiornato: '+(d>0?'+':'−')+eur2(Math.abs(d))+(old>0?' ('+(d>0?'+':'−')+pc(Math.abs(d)/old*100)+')':'')+' dall’ultima volta. Patrimonio: '+eur(totCap())+'.';
+}
+
 
 function vSpese(){
   var mo=ym(today());
@@ -1067,7 +1117,7 @@ function vSpese(){
    '<div class="note">Eliminando una spesa, la cifra torna sul saldo da cui era stata scalata.</div></div>';
   return h;
 }
-function noSpese(){S.nos[today()]=1;save();render()}
+function noSpese(){S.nos[today()]=1;save();render();var n=serieSenzaSpese();toast(n>1?'Segnato. '+n+' giorni di fila senza spese.':'Segnato: oggi niente spese.')}
 function ultimaSpesa(cat){var d='';S.mov.forEach(function(m){if(m.t==='out'&&m.cat===cat&&m.d>d)d=m.d});return d}
 function ultKm(){var k=0,d='';S.mov.forEach(function(m){if(m.cat==='Carburante'&&num(m.km)>0&&m.d>=d){d=m.d;k=num(m.km)}});return k}
 function carbCard(){
@@ -1087,7 +1137,7 @@ function abitCard(){
   if(!R.length)h+='<div class="mu">Aggiungi le spese che fai ogni tanto, come tabacco o carburante: le registri con un tocco quando succedono.</div>';
   R.forEach(function(r){
     var u=ultimaSpesa(r.cat),gg=u?dnum(today())-dnum(u):null,late=gg==null||gg>=num(r.ogni);
-    h+='<div class="row" style="padding:8px 0"><div><b>'+esc(r.nome)+'</b><div class="mu" style="font-size:12px">'+(gg==null?'mai registrata':(gg===0?'oggi':'ultima '+gg+(gg===1?' giorno fa':' giorni fa')))+' \u00b7 di solito ogni '+esc(num(r.ogni))+' giorni'+(late&&gg!=null?' \u00b7 <span style="color:var(--ok)">\u00e8 ora</span>':'')+'</div></div><span><button class="mini" onclick="fSpesa({cat:\''+esc(r.cat)+'\',nota:\''+esc(r.nome).replace(/'/g,'')+'\',imp:\''+esc(r.imp||'')+'\''+(r.cat==='Carburante'?',carb:true':'')+'})">Registra</button> <button class="mini" onclick="fRic(\''+esc(r.id)+'\')">\u270e</button></span></div>'});
+    h+='<div class="row" style="padding:8px 0"><div><b>'+esc(r.nome)+'</b><div class="mu" style="font-size:12px">'+(gg==null?'mai registrata':(gg===0?'oggi':'ultima '+gg+(gg===1?' giorno fa':' giorni fa')))+' \u00b7 di solito ogni '+esc(num(r.ogni))+' giorni'+(late&&gg!=null?' \u00b7 <span style="color:var(--ok)">\u00e8 ora</span>':'')+'</div></div><span><button class="mini" onclick="'+ricReg(r)+'">Registra</button> <button class="mini" onclick="fRic(\''+esc(r.id)+'\')">\u270e</button></span></div>'});
   return h+'<div class="acts"><button class="mini" onclick="fRic()">+ Nuova abitudine</button></div></div>';
 }
 function fRic(id){
@@ -1118,7 +1168,7 @@ function doSpesa0(){
   var mv={id:uid(),d:d,t:'out',imp:r2(imp),cat:g_('s_cat'),nota:g_('s_nota').trim(),da:p?p.id:'',cb:!!(p&&p.piatt==='Trade Republic')};var le=document.getElementById('s_lit');if(le&&num(le.value)>0){mv.lit=num(le.value);var ke=num(g_('s_km'));if(ke>0)mv.km=ke;var au=num(g_('s_au')),ad=num(g_('s_ad'));if(au>0)mv.au=au;if(ad>0)mv.ad=ad;if(document.getElementById('s_nf').checked)mv.nf=true}S.mov.push(mv);
   if(p){p.cap=Math.max(0,r2(num(p.cap)-imp));p.agg=today()}
   if(d===today())delete S.nos[d];
-  save();closeForm();render();
+  save();closeForm();render();toast(msgSpesa(d));
 }
 function delMov(id){conFlusso(function(){delMov0(id)})}
 function delMov0(id){
@@ -1154,7 +1204,7 @@ function doStip0(){
   c.tg.cap=r2(num(c.tg.cap)+c.moved);c.tg.agg=today();
   var nota=(c.it?'Intesa '+eur2(c.after)+' · ':'')+eur2(c.moved)+' su '+c.tg.nome;
   S.mov.push({id:uid(),d:today(),t:'in',imp:r2(c.imp),cat:'Stipendio',nota:nota,da:'',cb:false});
-  logOp('Stipendio '+eur2(c.imp)+': '+nota);save();closeForm();render();
+  logOp('Stipendio '+eur2(c.imp)+': '+nota);save();closeForm();render();toast(RIS?'Stipendio registrato.':'Stipendio registrato: '+eur2(c.moved)+' spostati su '+c.tg.nome+'. Le uscite fisse del mese sono '+eur2(fisseMese())+'.');
 }
 function fFissa(id){
   var f=id?S.fisse.filter(function(x){return x.id===id})[0]:null;var isNew=!f;

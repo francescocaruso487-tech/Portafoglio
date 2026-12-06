@@ -99,6 +99,21 @@ function server() {
     await scatta('05-spese');
   });
 
+  await passo('riscontro dopo le azioni e scheda Da fare oggi', async () => {
+    assert.ok(await pg.locator('[role=status]', { hasText: 'Spesa salvata. Oggi hai speso' }).count(), 'messaggio dopo la spesa');
+    await pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('portafoglio_v1')); s.pos.find(p => p.nome === 'Buono 4 anni').agg = '2026-01-01'; localStorage.setItem('portafoglio_v1', JSON.stringify(s)); });
+    await pg.reload(); await pg.waitForSelector('#main .hero');
+    const t = await pg.textContent('#main');
+    assert.match(t, /Da fare oggi/); assert.match(t, /Aggiorna Buono 4 anni/);
+    assert.ok(t.indexOf('Da fare oggi') < t.indexOf('Patrimonio censito'), 'la scheda sta in cima');
+    await scatta('05b-da-fare-oggi');
+    await pg.click('.oggi .og:has-text("Aggiorna Buono 4 anni") button');
+    await pg.fill('#q_cap', '5050'); await pg.click('#modal >> text=Salva'); await pg.waitForTimeout(200);
+    assert.ok(await pg.locator('[role=status]', { hasText: 'Saldo aggiornato: +50,00' }).count(), 'messaggio dopo il saldo');
+    assert.ok(!/Aggiorna Buono 4 anni/.test(await pg.textContent('#main')), 'sparisce quando fatto');
+    assert.strictEqual(await pg.evaluate(() => getComputedStyle(document.querySelector('.pill[onclick]'), '::after').content), '"›"');
+  });
+
   await passo('calcolatore FIRE', async () => {
     await tab(5);
     await pg.click('text=Quando posso smettere di lavorare? >> xpath=.. >> text=Apri');
