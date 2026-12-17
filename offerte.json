@@ -36,12 +36,10 @@
 {"id":"progetto-conto","tasso":4,"req":"3% fino al 30 novembre 2026, poi 4% fino al 30 giugno 2027. Banca uscita dall'amministrazione straordinaria ad aprile 2026 (Banca d'Italia)","nome":"Conto Progetto libero (3% poi 4%)","emittente":"Banca Progetto","cat":"libero","tassa":26,"mesi":0,"min":0,"max":0,"rischio":1,"garanzia":"FITD fino a 100.000 €","bollo":true,"promoFine":"2027-06-30","fonte":"https://www.bancaprogetto.it/it","ok":true,"verificato":"2026-12-01"}
  ],
  "controllo": {
-  "quando": "2026-12-17T12:07:12.343Z",
-  "lette": 26,
+  "quando": "2026-12-17T19:25:46.535Z",
+  "lette": 28,
   "totali": 30,
   "nonLette": [
-   "ca-auto-promo",
-   "ca-auto-12",
    "bunq-nuova",
    "progetto-conto"
   ]
