@@ -17,7 +17,7 @@ async function invia(config, msg, ore) {
     });
   } catch (e) {
     // mai stampare endpoint o chiavi nei log (il repository è pubblico)
-    if (e.statusCode === 404 || e.statusCode === 410) throw new Error('Iscrizione scaduta: nell\'app tocca "Attiva notifiche" e aggiorna il secret PUSH_CONFIG');
+    if (e.statusCode === 404 || e.statusCode === 410) { const x = new Error('Iscrizione scaduta: nell\'app tocca "Attiva notifiche" e aggiorna il secret PUSH_CONFIG'); x.scaduta = true; throw x; }
     throw new Error('Invio non riuscito' + (e.statusCode ? ' (codice ' + e.statusCode + ')' : ''));
   }
 }

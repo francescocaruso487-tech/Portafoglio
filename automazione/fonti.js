@@ -70,8 +70,6 @@ const REGOLE = [
   { id: 'btp-st-ott28', url: DT, leggi: asta('BTP ST 2 ANNI'), req: 'Rendimento dell\'ultima asta del Tesoro. Si compra sul mercato, il prezzo (e quindi il rendimento) varia' },
   { id: 'xeon', url: ECB, grezza: true, leggi: estr, req: 'Il numero è il tasso overnight in euro (€STR, fonte BCE), non un rendimento garantito del fondo. Costo del fondo circa 0,10% annuo' },
 
-  { id: 'ing-arancio', url: 'https://www.ing.it/conto-corrente-arancio/promo-4-per-12.html',
-    leggi: re(/Per te: (\d+(?:,\d+)?)% annuo lordo per 12 mesi/i, /4% per 12 mesi con Conto Corrente Arancio.{0,120}?valida fino al (\d\d\/\d\d\/\d{4})/i) },
   { id: 'klarna-18', url: KL, leggi: klarnaVinc(18) },
   { id: 'klarna-24', url: KL, leggi: klarnaVinc(24) },
   { id: 'klarna-libero', url: 'https://www.klarna.com/it/deposito-flessibile/', leggi: re(/Ottieni il (\d+,\d+)% ?¹? di interessi sui tuoi risparmi/i) },
@@ -88,7 +86,7 @@ const REGOLE = [
   { id: 'sistema-12', url: 'https://www.bancasistema.it/conto-deposito', leggi: re(/Vincolato Ottieni il (\d+,\d+)% annuo lordo \*? ?sulla scadenza a 12 mesi/i) },
   { id: 'solution-yes12', url: 'https://contoyes.it/', leggi: re(/Rendimento fino al (\d+,\d+)%/i) },
   { id: 'tyche-12', url: 'https://www.contote.it/', leggi: re(/(\d+,\d+)% per 12 mesi/i) },
-  { id: 'bunq-nuova', url: 'https://www.bunq.com/it-it/savings', leggi: re(/interessi fino al (\d+,\d+)%/i) },
+  { id: 'bunq-nuova', url: 'https://www.bunq.com/it-it/savings', leggi: re(/(?:interessi|Guadagna) fino al (\d+,\d+) ?%/i) },
   { id: 'aidexa-cedola', url: AIDEXA + 'conto-deposito-cedola', leggi: re(/ 12 mesi Tasso annuo lordo (\d+(?:,\d+)?)%/i),
     req: 'Interessi mensili, nessuno svincolo' },
   { id: 'aidexa-pronto', url: AIDEXA + 'depositi', leggi: re(/ 12 mesi Tasso annuo lordo (\d+(?:,\d+)?)%/i),
@@ -99,10 +97,15 @@ const REGOLE = [
   { id: 'progetto-key', url: 'https://www.bancaprogetto.it/it', leggi: re(/12 mesi al (\d+(?:,\d+)?)% non svincolabile/i),
     req: 'Vincolo non svincolabile. Banca uscita dall\'amministrazione straordinaria ad aprile 2026 (Banca d\'Italia)' },
   { id: 'progetto-conto', url: 'https://www.bancaprogetto.it/it',
-    leggi: t => { const m = /tasso lordo al (\d+(?:,\d+)?)% fino al (\d{1,2} [a-z]+ \d{4}), poi al (\d+(?:,\d+)?)% dal .{0,30}?al (\d{1,2} [a-z]+ \d{4})/i.exec(t);
-      return m ? { tasso: n(m[3]), primo: m[1], promoFine: iso(m[4]), req: `${m[1]}% fino al ${m[2]}, poi ${m[3]}% fino al ${m[4]}. Banca uscita dall\'amministrazione straordinaria ad aprile 2026 (Banca d\'Italia)` } : null; },
+    leggi: t => {
+      const RN = 'Banca uscita dall\'amministrazione straordinaria ad aprile 2026 (Banca d\'Italia)';
+      let m = /tasso lordo al (\d+(?:,\d+)?)% fino al (\d{1,2} [a-z]+ \d{4}), poi al (\d+(?:,\d+)?)% dal .{0,30}?al (\d{1,2} [a-z]+ \d{4})/i.exec(t);
+      if (m) return { tasso: n(m[3]), primo: m[1], promoFine: iso(m[4]), req: `${m[1]}% fino al ${m[2]}, poi ${m[3]}% fino al ${m[4]}. ${RN}` };
+      // formula attuale: un solo tasso per tutto il periodo
+      m = /tasso lordo al (\d+(?:,\d+)?)% dal \d{1,2}[°º]? [a-z]+ \d{4} al (\d{1,2} [a-z]+ \d{4})/i.exec(t);
+      return m ? { tasso: n(m[1]), promoFine: iso(m[2]), req: `${m[1]}% fino al ${m[2]}. ${RN}` } : null; },
     nuova: banca('Conto Progetto (deposito libero in promo)', 'Banca Progetto', 'libero', 0, {}),
-    nome: r => `Conto Progetto libero (${r.primo}% poi ${String(r.tasso).replace('.', ',')}%)` }
+    nome: r => r.primo ? `Conto Progetto libero (${r.primo}% poi ${String(r.tasso).replace('.', ',')}%)` : `Conto Progetto libero (${String(r.tasso).replace('.', ',')}%)` }
 ];
 // Pagine dove compaiono i prodotti nuovi
 const SCOPERTA = {
