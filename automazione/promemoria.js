@@ -16,4 +16,7 @@ const TESTI = {
   }
   await invia(config, msg, 12);
   console.log('Inviata: ' + msg.tag);
-})().catch(e => { console.error('::error::' + e.message); process.exit(1); });
+})().catch(e => {
+  if (e.scaduta) { console.log('::warning::' + e.message); return; }
+  console.error('::error::' + e.message); process.exit(1);
+});

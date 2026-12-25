@@ -172,7 +172,10 @@ async function sentinelle(leggi, stato, oggi) {
       for (const o of nuove) { await invia(config, L.messaggio(o, stato.notificate[o.id]), 72); stato.notificate[o.id] = o.tasso; }
       for (const a of avvisi) { await invia(config, a.msg, 72); stato.annunci[a.url] = oggi; }
       for (const a of sent) { await invia(config, a.msg, 72); stato.sentinelle[a.id] = { firma: a.firma, data: oggi }; }
-    } catch (e) { errore = e.message; }
+    } catch (e) {
+      // iscrizione scaduta: il controllo non deve fallire, le notifiche restano in attesa
+      if (e.scaduta) console.log('::warning::' + e.message + ' (notifiche in attesa)'); else errore = e.message;
+    }
   }
 
   const righe = '[\n' + catalogo.offerte.map(o => JSON.stringify(o)).join(',\n') + '\n ]';
